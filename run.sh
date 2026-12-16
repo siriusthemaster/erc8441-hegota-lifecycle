@@ -6,6 +6,7 @@
 #   ./run.sh pqsab-keys   create the throwaway pqsab funder key if missing and print its address (fund it, about 1 ETH)
 #   ./run.sh pqsab        measure the deploy frame of the PQ Stealth Account Bootstrap first spend,
 #                         write runs/<id>-pqsab/report.md, report.json and the raw receipts
+#   ./run.sh pqsab-and-sponsored   measure MODE_AND and the sponsored (paymaster) first spend, write runs/<id>-pqsab-and-sponsored/
 # Testnets only. Chain id 1 is refused. Keys stay in .secrets/ (mode 600) and are never printed.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -22,8 +23,9 @@ case "${1:-run}" in
   keys) node src/lifecycle.ts keys; exit 0 ;;
   pqsab-keys) ./scripts/build-spamoor.sh; ./bin/pqsab keys; exit 0 ;;
   pqsab) ./scripts/build-spamoor.sh; ./bin/pqsab run; exit $? ;;
+  pqsab-and-sponsored) ./scripts/build-spamoor.sh; ./bin/pqsab run2; exit $? ;;
   run) ;;
-  *) sed -n '2,9p' "$0"; exit 2 ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

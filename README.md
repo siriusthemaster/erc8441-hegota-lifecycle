@@ -118,7 +118,32 @@ Notes on the data:
 
 - The first spend receipts were served by different clients behind the public RPC. One of them (the stored receipt of `0x2e49d681…`) reports the deploy frame `gasUsed` as 361,090, which is 15,310 + 345,780, execution and state together; the others report 15,310 with the state gas in its own field. The tables above use the split form. `report.md` in the run folder shows the stored values as they came.
 - An earlier run the same day, `runs/20261216T182949Z-pqsab`, stopped at the 300,000 case on a fee pricing bug in the tool (fixed in the patch). Its `unfunded`, `funded`, `cap-100000` and `cap-100001` results are the same numbers.
-- This is one account build on one devnet on one day. The paymaster layout and `MODE_AND` are not measured here.
+- This is one account build on one devnet on one day.
+
+### MODE_AND and the sponsored layout (devnet, 16 December 2026)
+
+`./run.sh pqsab-and-sponsored` sends the first spend in the other layouts of the draft. Run `runs/20261216T184121Z-pqsab-and-sponsored`, blocks 16568 to 16614, same account build (226 bytes runtime; in `MODE_AND` the immutable `ec_addr` is the address of a second throwaway secp256k1 key). All numbers are read from devnet receipts of that run.
+
+The paymaster is one instance of the EIP-8141 reference `CanonicalPaymaster.sol` with its pay helper `CanonicalPaymasterPay.yul` (EIPs commit `2a8d5a46`, compiled with solc 0.8.30, optimizer 200 runs, no metadata), deployed by the run: helper `0x7F4cf5305f29cF8c501cD54CC641d369b0948415` (85 bytes), paymaster `0x912e15fdfdFBE4FA63c231D315d84489D57cAb69` (1,338 bytes), owner the throwaway funder key. The sponsor's claim is a secp256k1 `proof` frame signed by that owner. Whether the nodes classify this build as a canonical instance cannot be seen from outside; what the run shows is that the public RPC accepted the transactions and they were included.
+
+| case | frames | output held | included | tx gas used | prefix execution used / limit | deploy state gas | tx |
+|---|---|---:|---|---:|---:|---:|---|
+| `MODE_AND`, self paid | proof, proof-k1, deploy, self_verify, user_op | 0.05 ETH | block 16569 | 768,084 | 40,141 / 46,688 | 345,780 | [`0x916e3beb…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x916e3beb0cd4b1ec43a30364bf89d80808ede4913c0b6a828cea2f2cd4ffdf4a) |
+| `MODE_AND` without the secp256k1 proof | proof, deploy, self_verify, user_op | 0.05 ETH | no (send returned a hash, not included in 90 s, no code at the output) | | | | |
+| sponsored, output exists | proof, proof-sponsor, deploy, only_verify, pay, user_op | 1,000 wei | block 16602 | 770,068 | 48,703 / 76,688 | 345,780 | [`0x9e9808c7…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x9e9808c7282cf937394c796b83e7844d4a06f2496d0cc7fb7edc41bc7e91fa32) |
+| sponsored, output holds nothing | same | 0 | block 16607 | 948,164 | 48,703 / 76,688 | 529,380 | [`0xb7491d89…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f) |
+| sponsored `MODE_AND` | proof, proof-k1, proof-sponsor, deploy, only_verify, pay, user_op | 1,000 wei | block 16614 | 780,436 | 51,845 / 79,788 | 345,780 | [`0xc508a96a…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xc508a96a6e941afacf22f983a37658221b7dd5f1604f36f6cf2ff2f8d3037536) |
+
+Per frame execution gas: leanSPHINCS proof 21,300; secp256k1 proof 3,100 each; deploy 15,310; `self_verify` or `only_verify` 389 in `MODE_PQ` and 431 in `MODE_AND`; `pay` 8,604; `user_op` 12,295 for one ETH transfer and 170 for an empty batch. In every sponsored case the receipt names the paymaster as payer and its balance fell (770,068,005,390,476 wei and 948,164,006,637,148 wei in the two `MODE_PQ` cases).
+
+Reading and limits:
+
+- `MODE_AND` adds 3,100 execution gas for the second proof and 42 in the verify frame, and 10,368 to the transaction gas (768,084 against 757,716).
+- The sponsored layout adds a 3,100 proof of the sponsor and an 8,604 `pay` frame; the prefix stays below 100,000 in all cases.
+- The sponsored spend of an output that holds nothing was sent with a prefix state limit of 529,380, above the 500,000 `MAX_VERIFY_STATE_GAS` of EIP-8141, and was still included. So this devnet did not enforce that cap on this path on that day. The run does not show which node accepted it.
+- Inclusion of the sponsored sends took longer than the self paid ones (about 260 s, 60 s and 70 s after the send, against about 13 s).
+- Not measured: reimbursement of the sponsor in the `user_op` (the outputs held no token; the sponsored `user_op` moves the 1,000 wei or nothing), a `post_op` frame, and the withdrawal path of the paymaster. About 0.2975 ETH devnet stays in the paymaster.
+- The rejected `MODE_AND` send shows only that the transaction was not included in 90 s; no error text came back.
 
 ## SLH-DSA-SHA2-128s corpus and txpool test
 

@@ -219,12 +219,416 @@ index 0000000..c069d75
 +	jump
 +done:
 +	stop
+diff --git a/cmd/pqsab/c002.go b/cmd/pqsab/c002.go
+new file mode 100644
+index 0000000..215d3c9
+--- /dev/null
++++ b/cmd/pqsab/c002.go
+@@ -0,0 +1,398 @@
++// MODE_AND and the sponsored layout of the draft ERC "PQ Stealth Account Bootstrap"
++// (command `run2`). The paymaster is built from the EIP-8141 reference sources
++// assets/eip-8141/CanonicalPaymaster.sol and CanonicalPaymasterPay.yul at EIPs commit
++// 2a8d5a46 (CC0), compiled with solc 0.8.30, optimizer 200 runs, evm prague, no metadata.
++// Whether the devnet nodes classify an instance of this build as canonical cannot be
++// seen from outside; the run records what the public RPC accepts.
++package main
++
++import (
++	"bytes"
++	"crypto/ecdsa"
++	_ "embed"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/common/hexutil"
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/crypto"
++	"github.com/holiman/uint256"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++//go:embed paymaster.creation.hex
++var paymasterCreationHex string
++
++//go:embed payhelper.creation.hex
++var payHelperCreationHex string
++
++func mustHex(s string) []byte {
++	b, err := hex.DecodeString(strings.TrimSpace(s))
++	if err != nil {
++		fatal("embedded bytecode: %v", err)
++	}
++
++	return b
++}
++
++// setModeAND turns a fresh output into a MODE_AND output bound to ecAddr.
++func (o *output) setModeAND(ecAddr common.Address) {
++	o.Mode = modeAND
++
++	immutables := make([]byte, 0, immutableBytes)
++	immutables = append(immutables, o.KeyID[:]...)
++	immutables = append(immutables, o.Mode)
++	immutables = append(immutables, ecAddr.Bytes()...)
++
++	prefix, runtimeCode := initcodePrefix()
++	o.Initcode = append(append([]byte{}, prefix...), immutables...)
++	o.Runtime = append(append([]byte{}, runtimeCode...), immutables...)
++	o.Address = crypto.CreateAddress2(factory, o.Salt, crypto.Keccak256(o.Initcode))
++}
++
++// create deploys a contract from the funder with a type-2 transaction and waits for it.
++func (r *runner) create(caseName, label string, code []byte, value *big.Int, gas uint64) (common.Address, *txRow) {
++	addr := crypto.CreateAddress(r.funder, r.nonce)
++	tx := types.MustSignNewTx(r.funderKey, types.LatestSignerForChainID(r.chainID), &types.DynamicFeeTx{
++		ChainID: r.chainID, Nonce: r.nonce, GasTipCap: r.tipCap, GasFeeCap: r.feeCap, Gas: gas, Value: value, Data: code,
++	})
++
++	raw, err := tx.MarshalBinary()
++	if err != nil {
++		fatal("encode: %v", err)
++	}
++
++	row := &txRow{Case: caseName, Label: label, Type: "0x2", Sender: r.funder.Hex(), Hash: tx.Hash().Hex(), Link: explorer + "/tx/" + tx.Hash().Hex()}
++	r.rep.Txs = append(r.rep.Txs, row)
++
++	_, answer, err := call("eth_sendRawTransaction", hexutil.Encode(raw))
++	row.SendAnswer = strings.TrimSpace(string(answer))
++
++	if err != nil && !strings.Contains(err.Error(), "known") {
++		fatal("%s %s: %v", caseName, label, err)
++	}
++
++	receipt := waitReceipt(tx.Hash(), hexutil.Encode(raw), 5*time.Minute)
++	if receipt == nil {
++		fatal("%s %s: no receipt for %s", caseName, label, tx.Hash().Hex())
++	}
++
++	r.save("receipts/"+tx.Hash().Hex()+".json", append(receipt, '\n'))
++
++	var decoded struct {
++		Status  string `json:"status"`
++		GasUsed string `json:"gasUsed"`
++		Block   string `json:"blockNumber"`
++	}
++
++	_ = json.Unmarshal(receipt, &decoded)
++	row.Included = true
++	row.TopStatus = decoded.Status
++	row.GasUsed, _ = strconv.ParseUint(strings.TrimPrefix(decoded.GasUsed, "0x"), 16, 64)
++	row.Block, _ = strconv.ParseUint(strings.TrimPrefix(decoded.Block, "0x"), 16, 64)
++	r.nonce++
++
++	logf("%-12s %-22s gas %9d  %s", caseName, label, row.GasUsed, row.Hash)
++	r.flush()
++
++	if decoded.Status != "0x1" {
++		fatal("%s %s failed: %s", caseName, label, receipt)
++	}
++
++	return addr, row
++}
++
++type spendOpts struct {
++	ecKey       *ecdsa.PrivateKey // MODE_AND: adds the secp256k1 proof of the one-time key
++	paymaster   *common.Address   // sponsored layout: only_verify + pay
++	deployGas   uint64
++	deployState uint64
++	verifyGas   uint64
++	payGas      uint64
++	sink        common.Address
++}
++
++// spend builds and signs a first spend. Self paid: proof(s), deploy, self_verify, user_op.
++// Sponsored: proof(s), proof of the paymaster owner, deploy, only_verify, pay, user_op.
++func (r *runner) spend(o *output, opt spendOpts) (*txtypes.FrameTx, []string) {
++	balance := balanceOf(o.Address)
++
++	build := func(value *big.Int) (*txtypes.FrameTx, []string) {
++		var batch []byte
++		if value.Sign() > 0 {
++			batch = append(batch, opt.sink.Bytes()...)
++			batch = append(batch, common.BigToHash(value).Bytes()...)
++			batch = append(batch, make([]byte, 32)...)
++		}
++
++		frames := []*txtypes.Frame{txtypes.LeanSphincsProofFrame(o.ClaimKey)}
++		kinds := []string{"proof"}
++
++		if opt.ecKey != nil {
++			frames = append(frames, txtypes.Secp256k1ProofFrame(crypto.PubkeyToAddress(opt.ecKey.PublicKey)))
++			kinds = append(kinds, "proof-k1")
++		}
++
++		if opt.paymaster != nil {
++			frames = append(frames, txtypes.Secp256k1ProofFrame(r.funder))
++			kinds = append(kinds, "proof-sponsor")
++		}
++
++		frames = append(frames, txtypes.DeployFrame(factory, o.deployData(), txtypes.FrameLimits{Execution: opt.deployGas, State: opt.deployState}))
++		kinds = append(kinds, "deploy")
++
++		if opt.paymaster != nil {
++			verify := txtypes.OnlyVerifyFrame(txtypes.FrameLimits{Execution: opt.verifyGas})
++			verify.Data = o.VerifyArg
++			frames = append(frames, verify, txtypes.PayFrame(*opt.paymaster, nil, txtypes.FrameLimits{Execution: opt.payGas}))
++			kinds = append(kinds, "only_verify", "pay")
++		} else {
++			verify := txtypes.SelfVerifyFrame(txtypes.FrameLimits{Execution: opt.verifyGas})
++			verify.Data = o.VerifyArg
++			frames = append(frames, verify)
++			kinds = append(kinds, "self_verify")
++		}
++
++		frames = append(frames, txtypes.UserOpFrame(nil, nil, batch, txtypes.FrameLimits{Execution: envUint("USEROP_GAS", 60_000)}))
++		kinds = append(kinds, "user_op")
++
++		tx := txtypes.NewFrameTx(uint256.MustFromBig(r.chainID), o.Address, 0, r.fees(), frames)
++		if err := tx.DeriveMaxFee(); err != nil {
++			fatal("max fee: %v", err)
++		}
++
++		return tx, kinds
++	}
++
++	value := new(big.Int).Set(balance) // sponsored: the whole balance moves
++	if opt.paymaster == nil {
++		probe, _ := build(new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)))
++		value = new(big.Int).Sub(balance, probe.Fees.MaxFee.ToBig())
++
++		if value.Sign() <= 0 {
++			fatal("%s: balance %s does not cover the fee budget %s", o.Name, balance, probe.Fees.MaxFee)
++		}
++	}
++
++	tx, kinds := build(value)
++
++	for i, kind := range kinds {
++		var err error
++
++		switch kind {
++		case "proof":
++			err = tx.SignProofLeanSphincs(i, o.key)
++		case "proof-k1":
++			err = tx.SignProof(i, opt.ecKey)
++		case "proof-sponsor":
++			err = tx.SignProof(i, r.funderKey)
++		}
++
++		if err != nil {
++			fatal("sign %s: %v", kind, err)
++		}
++	}
++
++	if err := tx.ValidatePayload(); err != nil {
++		fatal("payload: %v", err)
++	}
++
++	if err := tx.VerifyProofs(); err != nil {
++		fatal("proofs: %v", err)
++	}
++
++	return tx, kinds
++}
++
++func receiptPayer(hash string, dir string) string {
++	body, err := os.ReadFile(filepath.Join(dir, "receipts", hash+".json"))
++	if err != nil {
++		return ""
++	}
++
++	var decoded struct {
++		Payer string `json:"payer"`
++	}
++
++	_ = json.Unmarshal(body, &decoded)
++
++	return decoded.Payer
++}
++
++func cmdRun2() {
++	chainID := quantity(mustCall("eth_chainId")).Uint64()
++	if chainID == 1 || chainID != wantID {
++		fatal("RPC chain id %d is not the expected test chain %d", chainID, wantID)
++	}
++
++	runID := env("RUN_ID", time.Now().UTC().Format("20060102T150405Z"))
++	r := &runner{
++		dir:     env("RUN_DIR", filepath.Join("runs", runID+"-pqsab-and-sponsored")),
++		secrets: filepath.Join(keysDir, "pqsab-"+runID),
++		chainID: new(big.Int).SetUint64(chainID),
++		feeCap:  new(big.Int).SetUint64(envUint("FEE_CAP_WEI", 10_000_000_000)),
++		tipCap:  new(big.Int).SetUint64(envUint("TIP_CAP_WEI", 1_000_000_000)),
++	}
++
++	r.funderKey = loadOrCreateKey("pqsab-funder")
++	r.funder = crypto.PubkeyToAddress(r.funderKey.PublicKey)
++	r.nonce = nonceOf(r.funder)
++
++	prefix, runtimeCode := initcodePrefix()
++
++	var client string
++	_ = json.Unmarshal(mustCall("web3_clientVersion"), &client)
++
++	r.rep = &report{
++		RunID: runID, ChainID: chainID, RPC: rpcURL, Client: client, Started: time.Now().UTC().Format(time.RFC3339),
++		Funder: r.funder.Hex(), Factory: factory.Hex(),
++		InitcodeBytes: len(prefix) + immutableBytes, RuntimeBytes: len(runtimeCode) + immutableBytes,
++		PrefixHash: crypto.Keccak256Hash(prefix).Hex(), FeeCapWei: r.feeCap.String(), TipCapWei: r.tipCap.String(),
++		Outputs: map[string]string{},
++	}
++
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 50_000_000_000_000_000))
++	deposit := new(big.Int).SetUint64(envUint("PAYMASTER_WEI", 300_000_000_000_000_000))
++
++	if have, need := balanceOf(r.funder), new(big.Int).Add(deposit, new(big.Int).Mul(fund, big.NewInt(6))); have.Cmp(need) < 0 {
++		fatal("funder %s holds %s wei, needs %s", r.funder.Hex(), have, need)
++	}
++
++	logf("run %s  funder %s  runtime %d bytes", runID, r.funder.Hex(), r.rep.RuntimeBytes)
++
++	runtimeLen := uint64(r.rep.RuntimeBytes)
++	codeState := runtimeLen * txtypes.CostPerStateByte
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++	base := spendOpts{
++		deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState,
++		verifyGas: envUint("VERIFY_GAS", 6_000), payGas: envUint("PAY_GAS", 30_000), sink: r.funder,
++	}
++
++	record := func(name string, o *output, row *txRow, wantState uint64) {
++		if !row.framesOK() {
++			return
++		}
++
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: code at the output equals the expected runtime code", name)
++		r.check(uint64(*row.frame("deploy").UsedState) == wantState, "%s: deploy frame state gas %d, expected %d", name, *row.frame("deploy").UsedState, wantState)
++		r.check(true, "%s: validation prefix execution limit %d, used %d (as the receipt reports it)", name, row.PrefixExec, row.PrefixUsed)
++	}
++
++	// ---- MODE_AND, self paid
++	newAND := func(name string) (*output, *ecdsa.PrivateKey) {
++		ecKey, err := crypto.GenerateKey()
++		if err != nil {
++			fatal("key: %v", err)
++		}
++
++		o := newOutput(name, r.secrets)
++		o.setModeAND(crypto.PubkeyToAddress(ecKey.PublicKey))
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		return o, ecKey
++	}
++
++	andKinds := fmt.Sprintf("%v", []string{"proof", "proof-k1", "deploy", "self_verify", "user_op"})
++
++	o, ecKey := newAND("and")
++	r.transfer("and", "fund-output", o.Address, fund)
++
++	opt := base
++	opt.ecKey = ecKey
++	tx, kinds := r.spend(o, opt)
++	row := r.sendFrameTx("and", "first-spend", tx, kinds, 5*time.Minute)
++	r.check(row.framesOK(), "and: MODE_AND first spend %s included with all frame statuses 1", andKinds)
++	record("and", o, row, codeState)
++
++	// MODE_AND without the secp256k1 claim: the draft expects it to be invalid.
++	o, _ = newAND("and-no-k1")
++	r.transfer("and-no-k1", "fund-output", o.Address, fund)
++
++	tx, kinds = r.spend(o, base)
++	row = r.sendFrameTx("and-no-k1", "first-spend", tx, kinds, 90*time.Second)
++	r.check(!row.Included, "and-no-k1: MODE_AND first spend without the secp256k1 proof is not included")
++	r.check(len(codeOf(o.Address)) == 0, "and-no-k1: the output has no code afterwards")
++	r.rep.Checks = append(r.rep.Checks, fmt.Sprintf("INFO and-no-k1: send answer: %.400s", row.SendAnswer))
++
++	// ---- paymaster from the EIP-8141 reference sources
++	helper, _ := r.create("paymaster", "deploy-pay-helper", mustHex(payHelperCreationHex), new(big.Int), 600_000)
++
++	args := make([]byte, 0, 96)
++	args = append(args, common.BytesToHash(r.funder.Bytes()).Bytes()...)
++	args = append(args, common.BytesToHash(helper.Bytes()).Bytes()...)
++	args = append(args, common.BytesToHash(txtypes.Secp256k1Verifier.Bytes()).Bytes()...)
++
++	paymaster, _ := r.create("paymaster", "deploy-paymaster", append(mustHex(paymasterCreationHex), args...), deposit, 4_000_000)
++	r.rep.Outputs["pay-helper"] = helper.Hex()
++	r.rep.Outputs["paymaster"] = paymaster.Hex()
++	r.check(len(codeOf(helper)) > 0 && len(codeOf(paymaster)) > 0, "paymaster: helper %s (%d bytes) and paymaster %s (%d bytes) have code, paymaster holds %s wei",
++		helper.Hex(), len(codeOf(helper)), paymaster.Hex(), len(codeOf(paymaster)), balanceOf(paymaster))
++
++	sponsored := func(name string, outputWei *big.Int, deployState uint64, mustInclude bool, timeout time.Duration) {
++		o := newOutput(name, r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		if outputWei.Sign() > 0 {
++			r.transfer(name, "fund-output", o.Address, outputWei)
++		}
++
++		opt := base
++		opt.paymaster = &paymaster
++		opt.deployState = deployState
++
++		before := balanceOf(paymaster)
++		sinkBefore := balanceOf(r.funder)
++		tx, kinds := r.spend(o, opt)
++		row := r.sendFrameTx(name, "first-spend", tx, kinds, timeout)
++
++		if mustInclude {
++			r.check(row.framesOK(), "%s: sponsored first spend %v included with all frame statuses 1", name, kinds)
++		}
++
++		r.rep.Checks = append(r.rep.Checks, fmt.Sprintf("INFO %s: output held %s wei, deploy state limit %d, prefix state limit %d, included=%v, send answer: %.400s",
++			name, outputWei, deployState, row.PrefixSt, row.framesOK(), row.SendAnswer))
++
++		if !row.Included {
++			return
++		}
++
++		paid := new(big.Int).Sub(before, balanceOf(paymaster))
++		r.check(strings.EqualFold(receiptPayer(row.Hash, r.dir), paymaster.Hex()), "%s: receipt payer is the paymaster (%s)", name, receiptPayer(row.Hash, r.dir))
++		r.check(paid.Sign() > 0, "%s: paymaster balance fell by %s wei", name, paid)
++		r.check(balanceOf(o.Address).Sign() == 0, "%s: output balance is 0 afterwards; sink received %s wei", name, new(big.Int).Sub(balanceOf(r.funder), sinkBefore))
++		record(name, o, row, deployState)
++	}
++
++	// The output exists (it holds 1000 wei, standing in for a token-only output that was
++	// touched with dust): the deploy frame pays for the code only.
++	sponsored("sponsored-dust", big.NewInt(1000), codeState, true, 5*time.Minute)
++
++	// The output holds nothing at all: the deploy frame also creates the account, and
++	// code + account state gas is above MAX_VERIFY_STATE_GAS for this account.
++	sponsored("sponsored-empty", new(big.Int), codeState+accountState, false, 150*time.Second)
++
++	// MODE_AND and sponsored together.
++	o, ecKey = newAND("sponsored-and")
++	r.transfer("sponsored-and", "fund-output", o.Address, big.NewInt(1000))
++
++	opt = base
++	opt.ecKey = ecKey
++	opt.paymaster = &paymaster
++	tx, kinds = r.spend(o, opt)
++	row = r.sendFrameTx("sponsored-and", "first-spend", tx, kinds, 5*time.Minute)
++	r.check(row.framesOK(), "sponsored-and: MODE_AND sponsored first spend %v included with all frame statuses 1", kinds)
++	record("sponsored-and", o, row, codeState)
++
++	r.rep.Checks = append(r.rep.Checks, fmt.Sprintf("INFO paymaster %s holds %s wei at the end; a withdrawal needs the 12 hour delay of the reference contract and is not part of this run", paymaster.Hex(), balanceOf(paymaster)))
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..a774930
+index 0000000..a580350
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1012 @@
+@@ -0,0 +1,1014 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -1233,10 +1637,28 @@ index 0000000..a774930
 +		cmdInitcode()
 +	case len(os.Args) == 2 && os.Args[1] == "run":
 +		cmdRun()
++	case len(os.Args) == 2 && os.Args[1] == "run2":
++		cmdRun2()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run")
++		fatal("usage: pqsab keys | initcode | run | run2")
 +	}
 +}
+diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex
+new file mode 100644
+index 0000000..5ce4cd7
+--- /dev/null
++++ b/cmd/pqsab/payhelper.creation.hex
+@@ -0,0 +1 @@
++60558060105f39305f600101525ff3fe7f00000000000000000000000000000000000000000000000000000000000000003014605157604036036051576008b05f35602035b415604257600160006000aa005b6309bde33960e01b5f5260045ffd5b5f80fd
+\ No newline at end of file
+diff --git a/cmd/pqsab/paymaster.creation.hex b/cmd/pqsab/paymaster.creation.hex
+new file mode 100644
+index 0000000..35a0136
+--- /dev/null
++++ b/cmd/pqsab/paymaster.creation.hex
+@@ -0,0 +1 @@
++60c060405260405161065b38038061065b833981016040819052610022916100b4565b6001600160a01b038316158061003f57506001600160a01b038216155b8061005157506001600160a01b038116155b1561006f5760405163d92e233d60e01b815260040160405180910390fd5b5f80546001600160a01b0319166001600160a01b039485161790559082166080521660a0526100f4565b80516001600160a01b03811681146100af575f5ffd5b919050565b5f5f5f606084860312156100c6575f5ffd5b6100cf84610099565b92506100dd60208501610099565b91506100eb60408501610099565b90509250925092565b60805160a05161053a6101215f395f818160ad01526101b601525f818160e80152610234015261053a5ff3fe608060405260043610610087575f3560e01c80639d060f01116100575780639d060f011461020e578063a44fbc9114610223578063b21ab01f14610256578063da95ebf714610275578063fa45aa0014610294575f5ffd5b80630ebb172a146101685780632c5b1066146101905780634e969475146101a55780638da5cb5b146101f0575f5ffd5b3661016457341561009457005b5f8054604080516001600160a01b0392831660208201527f000000000000000000000000000000000000000000000000000000000000000083168183015281518082038301815260609091019182905283927f0000000000000000000000000000000000000000000000000000000000000000169161011391906104ca565b5f60405180830381855af49150503d805f811461014b576040519150601f19603f3d011682016040523d82523d5f602084013e610150565b606091505b50915091508161016257805160208201fd5b005b5f5ffd5b348015610173575f5ffd5b5061017d61a8c081565b6040519081526020015b60405180910390f35b34801561019b575f5ffd5b5061017d60025481565b3480156101b0575f5ffd5b506101d87f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b039091168152602001610187565b3480156101fb575f5ffd5b505f546101d8906001600160a01b031681565b348015610219575f5ffd5b5061017d60035481565b34801561022e575f5ffd5b506101d87f000000000000000000000000000000000000000000000000000000000000000081565b348015610261575f5ffd5b506001546101d8906001600160a01b031681565b348015610280575f5ffd5b5061016261028f3660046104e0565b6102a8565b34801561029f575f5ffd5b50610162610378565b5f546001600160a01b031633146102d2576040516330cd747160e01b815260040160405180910390fd5b6001600160a01b0382166102f95760405163d92e233d60e01b815260040160405180910390fd5b600180546001600160a01b0319166001600160a01b038416179055600281905561032561a8c042610515565b60038190556040516001600160a01b038416917f24b91f4f47caf44230a57777a9be744924e82bf666f2d5702faf97df35e60f9f9161036c91858252602082015260400190565b60405180910390a25050565b5f546001600160a01b031633146103a2576040516330cd747160e01b815260040160405180910390fd5b6001546002546003546001600160a01b03909216915f8190036103d857604051639121b84f60e01b815260040160405180910390fd5b804210156103f957604051630f2ca6e760e01b815260040160405180910390fd5b600180546001600160a01b03191690555f600281905560038190556040516001600160a01b0385169084908381818185875af1925050503d805f811461045a576040519150601f19603f3d011682016040523d82523d5f602084013e61045f565b606091505b5050905080610481576040516312171d8360e31b815260040160405180910390fd5b836001600160a01b03167f1131c2afe9ce72c59360d085f89bfdd088fcf4a3c93eec6cc5ff42f5d6b0801f846040516104bc91815260200190565b60405180910390a250505050565b5f82518060208501845e5f920191825250919050565b5f5f604083850312156104f1575f5ffd5b82356001600160a01b0381168114610507575f5ffd5b946020939093013593505050565b8082018082111561053457634e487b7160e01b5f52601160045260245ffd5b9291505056
+\ No newline at end of file
 diff --git a/scenarios/frametx-lean/account.go b/scenarios/frametx-lean/account.go
 index 906b401..fd13985 100644
 --- a/scenarios/frametx-lean/account.go
