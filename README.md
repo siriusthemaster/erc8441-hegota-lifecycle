@@ -38,7 +38,7 @@ npm ci
 ./run.sh           # N=3 by default; writes runs/<id>/report.md and report.json
 ```
 
-`./run.sh` builds [ethpandaops/spamoor](https://github.com/ethpandaops/spamoor) at `e6bc9fb` with the small patch in `spamoor/`. The patch adds `MIGRANT_KEY_FILE` (migrate a given EOA), `LEAN_SEED_FILE` (use the recipient-derived seed), `SWEEP_TO` (sweep to the recipient sink), a state-gas budget on the sweep frame so it can create the sink, frame-status-based sweep success, a log line with the migration tx hash, and `cmd/leanpk`. The ERC-5564 announcer and ERC-6538 registry must already be at their canonical addresses (`0x55649E01…5564`, `0x6538E6bf…6538`); on hegota-devnet-0 they are.
+`./run.sh` builds [ethpandaops/spamoor](https://github.com/ethpandaops/spamoor) at `e6bc9fb` with the small patch in `spamoor/`. The patch adds `MIGRANT_KEY_FILE` (migrate a given EOA), `LEAN_SEED_FILE` (use the recipient-derived seed), `SWEEP_TO` (sweep to the recipient sink), a state-gas budget on the sweep frame so it can create the sink, frame-status-based sweep success, a log line with the migration tx hash, `cmd/leanpk`, and `cmd/pqsab` (the deploy frame measurement below). The ERC-5564 announcer and ERC-6538 registry must already be at their canonical addresses (`0x55649E01…5564`, `0x6538E6bf…6538`); on hegota-devnet-0 they are.
 
 ## Result on hegota-devnet-0 (run 20261214T190033Z, chain 705632405)
 
@@ -63,6 +63,25 @@ Examples: migration https://dora.hegota-devnet-0.ethpandaops.io/tx/0x85d5f0fd03d
 - **Top-level receipt `status` of frame transactions.** EIP-8141's consensus receipt has no transaction-level status, only per-frame statuses, and says an interface should derive one. Behind the public load-balanced RPC, the same receipt came back with `"status":"0x0"` from some upstream clients and `"0x1"` from others while every frame status was `0x1`. spamoor trusts a reported top-level status, so it flagged successful sweeps as failed; the patch judges by the frame statuses instead.
 - **ECDSA after migration.** Upstreams answered a stealth-key-signed transfer with `sender not an eoa`, `sender is not an EOA` or `Sender account not authorized to send transactions`. Once the RPC returned a hash instead; that tx never showed up by hash and the nonce stayed unchanged, and a later resubmit got `txErrorReplacementGasTooLow` from one upstream, which suggests that one node kept it in its local pool. The verifier therefore counts ECDSA as blocked only when the tx is not found and the nonce did not move.
 - A plain ETH transfer to a fresh address used 204,600 gas on this devnet (observed from receipts, not explained here).
+
+## PQ Stealth Account Bootstrap: deploy frame measurement
+
+`./run.sh pqsab` measures the first spend of the draft ERC "PQ Stealth Account Bootstrap" on hegota-devnet-0: a stealth output that is a `CREATE2` address under the EIP-7997 factory `0x4e59b44847b379578588920cA78FbF26c0B4956C` and is deployed inside the recipient's first frame transaction (`proof`, `deploy`, `self_verify`, `user_op`).
+
+```
+./run.sh pqsab-keys   # prints the throwaway funder address; fund it with about 1 ETH from the faucet
+./run.sh pqsab        # writes runs/<id>-pqsab/report.md, report.json, receipts/, txs/, rpc/
+```
+
+What it sends, all with fresh throwaway keys:
+
+1. `unfunded`: a frame transaction of the funder EOA with a `DEFAULT` frame that calls the factory for an output that holds no ETH. Its frame receipt gives the execution gas of the factory call and the state gas of the account code plus the new account.
+2. `funded`: the funder pays an output, then the output spends itself with `proof` (leanSPHINCS), `deploy`, `self_verify`, `user_op`, with frame budgets set close to the usage of step 1. The deploy frame receipt gives the state gas when the output already held ETH.
+3. `cap-100000`, `cap-100001`, `cap-300000`, `cap-300001`: the same first spend with the execution budgets of the validation prefix padded to exactly that sum, to see what the public RPC accepts today.
+
+The account is `cmd/pqsab/account.geas` in the spamoor patch: a measurement build written for this run, not a reviewed reference implementation. Its runtime code is 226 bytes (173 code, 53 immutable: `key_id`, `mode`, `ec_addr`). `./bin/pqsab initcode` prints the init code prefix and its hash. Dry checks done without funds, through `eth_call` on the devnet: the factory call returns the expected `CREATE2` address, and the batch path of the account runs one and two calls and reverts when a call fails.
+
+Result: not measured yet. The funder address has no ETH and the devnet faucet asks for a captcha. A results table with transaction hashes goes here after the first run.
 
 ## SLH-DSA-SHA2-128s corpus and txpool test
 

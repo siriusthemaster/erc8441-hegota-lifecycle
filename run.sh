@@ -3,6 +3,9 @@
 #   ./run.sh keys    create throwaway keys if missing and print their addresses (fund sender + spamoor-root)
 #   ./run.sh         full run: build spamoor (patched), pay N stealth addresses, migrate each with EIP-7851,
 #                    spend + sweep each with leanSPHINCS frame txs, verify, write runs/<id>/report.md
+#   ./run.sh pqsab-keys   create the throwaway pqsab funder key if missing and print its address (fund it, about 1 ETH)
+#   ./run.sh pqsab        measure the deploy frame of the PQ Stealth Account Bootstrap first spend,
+#                         write runs/<id>-pqsab/report.md, report.json and the raw receipts
 # Testnets only. Chain id 1 is refused. Keys stay in .secrets/ (mode 600) and are never printed.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,8 +20,10 @@ umask 077
 
 case "${1:-run}" in
   keys) node src/lifecycle.ts keys; exit 0 ;;
+  pqsab-keys) ./scripts/build-spamoor.sh; ./bin/pqsab keys; exit 0 ;;
+  pqsab) ./scripts/build-spamoor.sh; ./bin/pqsab run; exit $? ;;
   run) ;;
-  *) sed -n '2,6p' "$0"; exit 2 ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent
