@@ -146,6 +146,33 @@ Reading and limits:
 - Not measured: reimbursement of the sponsor in the `user_op` (the outputs held no token; the sponsored `user_op` moves the 1,000 wei or nothing), a `post_op` frame, and the withdrawal path of the paymaster. About 0.2975 ETH devnet stays in the paymaster.
 - The rejected `MODE_AND` send shows only that the transaction was not included in 90 s; no error text came back.
 
+### Spend after a third party deployed the account (devnet, 16 December 2026)
+
+`./run.sh pqsab-third-party` is run M6 of the draft's measurement plan. Anyone can call the factory with the `salt || initcode` of an output. Here the funder EOA plays that third party and deploys the account with a plain type 2 transaction; then the owner spends without a `deploy` frame (`proof`, `self_verify`, `user_op`), using the current nonce of the output, which is 1 after the deploy. Run `runs/20261216T211158Z-pqsab-third-party`, blocks 17319 to 17338, same account build (226 bytes runtime). All numbers are read from devnet receipts of that run.
+
+| case | output held at the deploy | third party deploy, tx gas | deploy tx | owner spend, tx gas | prefix execution used / limit | spend tx |
+|---|---:|---:|---|---:|---:|---|
+| `m2-control` (deploy frame in the spend) | 0.05 ETH | | | 757,716 | 36,999 / 43,588 | block 17321, [`0x03cab563…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x03cab5630b15e988e27469277ab08378739998ec9a5660007c6cb325c631a694) |
+| `m6-1` | 0.05 ETH | 377,118 | block 17323, [`0x374e5703…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x374e57030ae7d944d6936cd4c73e40af6d2587eb6fc955a880158646cb23efac) | 392,288 | 21,689 / 27,300 | block 17325, [`0x2bcc615e…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x2bcc615efb09b3f312b820f434e2a0375cf2ec48c46851716f07f3e83e190ac9) |
+| `m6-2` | 0.05 ETH | 377,118 | block 17327, [`0xa1fc6918…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xa1fc6918c0ad196b1eb41ca2869d4a0248778cfb024da55a2932568d84d67049) | 392,288 | 21,689 / 27,300 | block 17329, [`0xcd02791c…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xcd02791c4a8fd68fabd133f2a36c9ece97d7320285b3c407fd796c4119a54af3) |
+| `m6-3` | 0.05 ETH | 377,118 | block 17331, [`0xb2e7cbb0…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xb2e7cbb0818ec38ffb404f99fc54dad08e940f1c9d5bf149cf378ddecbca990f) | 392,288 | 21,689 / 27,300 | block 17333, [`0x998f2ed6…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x998f2ed6f44dbc85582fc3f965f37ae680d190b5f9f8d7c37fe3382f8748f7f2) |
+| `m6-empty` | 0 | 560,718 | block 17334, [`0x1847ee86…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x1847ee863580c1fc09c8e7c242f5fd392f6f42298bbcc7bfba9c86624e4bab76) | 392,288 | 21,689 / 27,300 | block 17338, [`0x46038d82…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x46038d824c2b2168b302df8448455a4285d8acbc42622a22aa0b3b156e185ad3) |
+
+All four spends were included with every frame status 1. Their frames, the same in all four:
+
+| frame | execution gas used | state gas used |
+|---|---:|---:|
+| `proof` (leanSPHINCS) | 21,300 | 0 |
+| `self_verify` | 389 | 0 |
+| `user_op` (one ETH transfer) | 12,295 | 0 |
+| whole transaction, `gasUsed` | 392,288 | |
+
+- The spend costs 365,428 gas less than the first spend with its `deploy` frame (757,716 - 392,288). That is the 345,780 state gas of the code plus 19,648 of calldata floor (411,936 against 392,288). The 15,310 execution gas of the `deploy` frame is not in the difference, because the transaction pays the calldata floor, which is above the standard side.
+- The third party pays 377,118 gas when the output holds ETH. Deploy and spend together are 769,406 gas, 11,690 more than one first spend that deploys itself.
+- When the output holds nothing, the third party pays 560,718, which is 183,600 more: the state gas of a new account, 120 x 1,530. The later payment to that output then used 21,041 gas instead of 204,600.
+- These deploys are plain type 2 transactions. Their receipts give one `gasUsed` with no split into execution and state; the 183,600 is the difference of two receipts.
+- This run covers only the layout without the `deploy` frame. One account build, one devnet, one run with three repeats of the funded case and one of the empty case.
+
 ## SLH-DSA-SHA2-128s corpus and txpool test
 
 [corpus/slhdsa-128s](corpus/slhdsa-128s) holds 38 SLH-DSA-SHA2-128s cases (32 valid, 6 negative), a cross-check with `@noble/post-quantum` 0.8.0 that agrees on 38 of 38, and the recorded results of sending them as contract-verified EIP-8141 proof frames to the public hegota-devnet-0 RPC on 15 December 2026: 38 cases at 4 validation prefix budgets, 152 sends, and none of the 152 was included on chain. All signed transactions, raw RPC answers and a tx hash per send are included, with offline scripts to recompute the summary.
