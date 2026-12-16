@@ -118,6 +118,7 @@ Notes on the data:
 
 - The first spend receipts were served by different clients behind the public RPC. One of them (the stored receipt of `0x2e49d681…`) reports the deploy frame `gasUsed` as 361,090, which is 15,310 + 345,780, execution and state together; the others report 15,310 with the state gas in its own field. The tables above use the split form. `report.md` in the run folder shows the stored values as they came.
 - An earlier run the same day, `runs/20261216T182949Z-pqsab`, stopped at the 300,000 case on a fee pricing bug in the tool (fixed in the patch). Its `unfunded`, `funded`, `cap-100000` and `cap-100001` results are the same numbers.
+- A re-run about two hours later, `runs/20261216T204134Z-pqsab` (blocks 17169 to 17186), gave the same execution and state gas numbers and the same accepted and rejected limits; the error texts of the rejected sends differ. Both runs side by side, with method and limits: [research/pqsab-devnet.md](research/pqsab-devnet.md).
 - This is one account build on one devnet on one day.
 
 ### MODE_AND and the sponsored layout (devnet, 16 December 2026)
