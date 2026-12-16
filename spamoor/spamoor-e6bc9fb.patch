@@ -221,10 +221,10 @@ index 0000000..c069d75
 +	stop
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..b250f2c
+index 0000000..a774930
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1011 @@
+@@ -0,0 +1,1012 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -918,9 +918,10 @@ index 0000000..b250f2c
 +		return tx
 +	}
 +
-+	// The fee budget depends on the byte length of the value, so price with the balance first.
++	// The fee budget depends on the bytes of the value (zero bytes are cheaper), so price with a
++	// value of 32 non-zero bytes first: no real value costs more.
 +	balance := balanceOf(o.Address)
-+	probe := build(balance)
++	probe := build(new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)))
 +
 +	value := new(big.Int).Sub(balance, probe.Fees.MaxFee.ToBig())
 +	if value.Sign() <= 0 {

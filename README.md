@@ -81,7 +81,44 @@ What it sends, all with fresh throwaway keys:
 
 The account is `cmd/pqsab/account.geas` in the spamoor patch: a measurement build written for this run, not a reviewed reference implementation. Its runtime code is 226 bytes (173 code, 53 immutable: `key_id`, `mode`, `ec_addr`). `./bin/pqsab initcode` prints the init code prefix and its hash. Dry checks done without funds, through `eth_call` on the devnet: the factory call returns the expected `CREATE2` address, and the batch path of the account runs one and two calls and reverts when a call fails.
 
-Result: not measured yet. The funder address has no ETH and the devnet faucet asks for a captcha. A results table with transaction hashes goes here after the first run.
+### Result (devnet, 16 December 2026)
+
+Run `runs/20261216T183236Z-pqsab` on hegota-devnet-0 (chain id 705632405), blocks 16525 to 16540. Every number is read from a devnet receipt of that run; the full report, receipts, signed transactions and raw RPC answers are in the run folder. Account runtime code: 226 bytes.
+
+Deploy frame (the `DEFAULT` frame that calls the factory with `salt || initcode`):
+
+| case | execution gas | state gas | what the state gas is | tx |
+|---|---:|---:|---|---|
+| output holds no ETH | 15,310 | 529,380 | 226 code bytes x 1,530 = 345,780 plus new account 120 x 1,530 = 183,600 | [`0x12963a26…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x12963a26ece30cd8199c15a19aeeef8f254eaabc060212b29a14a971e0526457) |
+| output already holds ETH (the first spend) | 15,310 | 345,780 | 226 code bytes x 1,530; no account charge | [`0x2e49d681…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396) |
+
+First spend of a funded output (`proof` leanSPHINCS, `deploy`, `self_verify`, `user_op` sweeping to one address), all four frame statuses 1:
+
+| frame | execution gas used | state gas used |
+|---|---:|---:|
+| proof | 21,300 | 0 |
+| deploy | 15,310 | 345,780 |
+| self_verify | 389 | 0 |
+| user_op | 12,295 | 0 |
+| whole transaction (`gasUsed`) | 757,716 | |
+
+Validation prefix (`proof` + `deploy` + `self_verify`): 36,999 execution gas used. The same first spend with the prefix execution limits padded to a fixed sum:
+
+| prefix execution limit | public RPC answer | included | tx |
+|---:|---|---|---|
+| 43,588 (close to usage) | accepted | yes, block 16527 | [`0x2e49d681…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396) |
+| 100,000 | accepted | yes, block 16529 | [`0x436038bf…`](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed) |
+| 100,001 | error, "validation prefix exceeds the node verification budget" | no (45 s wait) | |
+| 300,000 | error, `txErrorVerifyGasExceeded` | no (45 s wait) | |
+| 300,001 | error, "frame validation exceeds gas limit" | no (45 s wait) | |
+
+Reading: with the factory call included the validation prefix uses 36,999 of the 100,000 execution gas the public RPC accepts today, and a limit sum of 300,000 is not accepted on this devnet. The state gas limit of the prefix in these sends was 500,000; the deploy frame needs 345,780 for this account, so it fits, while an output that holds no ETH would need 529,380 and would not.
+
+Notes on the data:
+
+- The first spend receipts were served by different clients behind the public RPC. One of them (the stored receipt of `0x2e49d681…`) reports the deploy frame `gasUsed` as 361,090, which is 15,310 + 345,780, execution and state together; the others report 15,310 with the state gas in its own field. The tables above use the split form. `report.md` in the run folder shows the stored values as they came.
+- An earlier run the same day, `runs/20261216T182949Z-pqsab`, stopped at the 300,000 case on a fee pricing bug in the tool (fixed in the patch). Its `unfunded`, `funded`, `cap-100000` and `cap-100001` results are the same numbers.
+- This is one account build on one devnet on one day. The paymaster layout and `MODE_AND` are not measured here.
 
 ## SLH-DSA-SHA2-128s corpus and txpool test
 
