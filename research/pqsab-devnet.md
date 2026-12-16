@@ -14,6 +14,7 @@ Layouts sent:
 | self paid, `MODE_AND` | `proof` (leanSPHINCS), `proof` (secp256k1), `deploy`, `self_verify`, `user_op` |
 | sponsored | `proof`, `proof` of the sponsor (secp256k1), `deploy`, `only_verify`, `pay`, `user_op` |
 | sponsored, `MODE_AND` | as sponsored, with the second `proof` of the account |
+| after a third party deploy (M6), `MODE_PQ` | `proof` (leanSPHINCS), `self_verify`, `user_op` |
 
 ## 2. Method
 
@@ -29,6 +30,7 @@ Layouts sent:
 ./run.sh pqsab-keys            # prints the throwaway funder address; fund it from the devnet faucet
 ./run.sh pqsab                 # deploy frame and validation prefix cases, writes runs/<id>-pqsab/
 ./run.sh pqsab-and-sponsored   # MODE_AND and sponsored cases, writes runs/<id>-pqsab-and-sponsored/
+./run.sh pqsab-third-party     # spend after a third party deploy (M6), writes runs/<id>-pqsab-third-party/
 ```
 
 Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed transactions) and `rpc/` (raw answers).
@@ -40,6 +42,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261216T183236Z-pqsab` | `./run.sh pqsab` | 18:32:36 | 16525 to 16540 | 10 PASS, 0 FAIL |
 | `runs/20261216T204134Z-pqsab` | `./run.sh pqsab` (re-run) | 20:41:35 | 17169 to 17186 | 10 PASS, 0 FAIL |
 | `runs/20261216T184121Z-pqsab-and-sponsored` | `./run.sh pqsab-and-sponsored` | 18:41:21 | 16568 to 16614 | 24 PASS, 0 FAIL |
+| `runs/20261216T211158Z-pqsab-third-party` | `./run.sh pqsab-third-party` (M6) | 21:11:59 | 17319 to 17338 | 14 PASS, 0 FAIL |
 
 An earlier run, `runs/20261216T182949Z-pqsab`, stopped at the 300,000 case on a fee pricing bug in the tool. It is kept in the repo and is not used in the tables.
 
@@ -104,14 +107,41 @@ Per frame execution gas in that run: leanSPHINCS proof 21,300; secp256k1 proof 3
 
 These cases were run once. They were not repeated in the re-run.
 
-## 8. What the data supports
+## 8. Spend after a third party deployed the account, M6 (devnet, one run)
+
+Run `runs/20261216T211158Z-pqsab-third-party`. The factory call is open to anyone who knows `salt || initcode`. The funder EOA of the tool played the third party and deployed the account with a type 2 transaction to the factory. The owner then spent without a `deploy` frame, with the current nonce of the output, which is 1 after the deploy. `m2-control` is a first spend with its `deploy` frame, sent in the same run for the difference.
+
+| case | output held at the deploy | third party deploy, tx gas | deploy tx | owner spend, tx gas | prefix execution used / limit | spend tx |
+|---|---:|---:|---|---:|---:|---|
+| `m2-control` (deploy frame in the spend) | 0.05 ETH | | | 757,716 | 36,999 / 43,588 | block 17321, `0x03cab5630b15e988e27469277ab08378739998ec9a5660007c6cb325c631a694` |
+| `m6-1` | 0.05 ETH | 377,118 | block 17323, `0x374e57030ae7d944d6936cd4c73e40af6d2587eb6fc955a880158646cb23efac` | 392,288 | 21,689 / 27,300 | block 17325, `0x2bcc615efb09b3f312b820f434e2a0375cf2ec48c46851716f07f3e83e190ac9` |
+| `m6-2` | 0.05 ETH | 377,118 | block 17327, `0xa1fc6918c0ad196b1eb41ca2869d4a0248778cfb024da55a2932568d84d67049` | 392,288 | 21,689 / 27,300 | block 17329, `0xcd02791c4a8fd68fabd133f2a36c9ece97d7320285b3c407fd796c4119a54af3` |
+| `m6-3` | 0.05 ETH | 377,118 | block 17331, `0xb2e7cbb0818ec38ffb404f99fc54dad08e940f1c9d5bf149cf378ddecbca990f` | 392,288 | 21,689 / 27,300 | block 17333, `0x998f2ed6f44dbc85582fc3f965f37ae680d190b5f9f8d7c37fe3382f8748f7f2` |
+| `m6-empty` | 0 | 560,718 | block 17334, `0x1847ee863580c1fc09c8e7c242f5fd392f6f42298bbcc7bfba9c86624e4bab76` | 392,288 | 21,689 / 27,300 | block 17338, `0x46038d824c2b2168b302df8448455a4285d8acbc42622a22aa0b3b156e185ad3` |
+
+Frames of the owner spend, the same in all four, every status 1:
+
+| frame | execution gas used | state gas used |
+|---|---:|---:|
+| `proof` (leanSPHINCS) | 21,300 | 0 |
+| `self_verify` | 389 | 0 |
+| `user_op` (one ETH transfer) | 12,295 | 0 |
+| whole transaction, `gasUsed` | 392,288 | |
+
+- The spend costs 365,428 gas less than the first spend with its `deploy` frame (757,716 - 392,288). That is the 345,780 state gas of the code plus 19,648 of calldata floor (411,936 against 392,288). The 15,310 execution gas of the `deploy` frame is not in the difference, because the transaction pays the calldata floor, which is above the standard side.
+- The third party pays 377,118 gas when the output holds ETH. Deploy and spend together are 769,406 gas, 11,690 more than one first spend that deploys itself.
+- When the output holds nothing, the third party pays 560,718, which is 183,600 more: the state gas of a new account, 120 x 1,530. The later payment to that output then used 21,041 gas instead of 204,600.
+- These deploys are plain type 2 transactions. Their receipts give one `gasUsed` with no split into execution and state; the 183,600 is the difference of two receipts.
+
+## 9. What the data supports
 
 1. With the factory call inside the validation prefix, the prefix used 36,999 execution gas (`MODE_PQ`, self paid) and at most 51,845 (sponsored `MODE_AND`). All are below the 100,000 the public RPC accepted.
 2. A prefix execution limit of exactly 100,000 was accepted and included; 100,001 was not. A limit of 300,000 was not accepted in either run.
 3. The deploy frame costs 15,310 execution gas for this account. Its state gas is 345,780 when the output already holds ETH and 529,380 when it holds nothing.
 4. 529,380 is above the 500,000 `MAX_VERIFY_STATE_GAS` of EIP-8141. A self paid first spend always spends an output that holds ETH, so it needs 345,780. The sponsored spend of an output that holds nothing was sent with a prefix state limit of 529,380 and was included.
+5. After a third party deployed the account, the owner spend without a `deploy` frame was included in four of four sends at 392,288 gas, 365,428 less than the first spend that deploys. The third party paid 377,118 gas for an output that held ETH and 560,718 for one that held nothing.
 
-## 9. Limits and threats to validity
+## 10. Limits and threats to validity
 
 - **The account is a measurement build, not the reference account.** It was written for these runs and has not been reviewed. Code size sets the state gas (1,530 per byte), so a reference account of another size gives another number. The 226 byte figure is this build only.
 - **Receipts differ by client.** The public RPC is load balanced over several execution clients. One stored receipt (the first spend `0x2e49d681…` of run 1) reports the deploy frame `gasUsed` as 361,090, which is 15,310 + 345,780, execution and state together. The other receipts, including all of run 2, report 15,310 with the state gas in its own field. The tables use the split form. The run does not show which client served which receipt.
@@ -121,4 +151,5 @@ These cases were run once. They were not repeated in the re-run.
 - **The state gas cap observation is one transaction.** One sponsored send with a 529,380 prefix state limit was included. Which client built that block is not recorded.
 - **Sponsored inclusion was slower.** About 260 s, 60 s and 70 s after the send, against about 13 s for self paid sends. Three samples, no cause established.
 - **Not measured:** reimbursement of the sponsor from the swept value (the outputs held no token), a `post_op` frame, the paymaster withdrawal path, any account other than this build, any network other than hegota-devnet-0.
-- **Sample size.** Two runs of the deploy frame cases about two hours apart on one day, one run of the `MODE_AND` and sponsored cases. The devnet pins EIP-8141 at EIPs commit `2a8d5a46`; limits and receipt formats can change with the next devnet.
+- **The third party is the funder of the same tool.** The factory call does not depend on the caller, but no independent party took part. M6 covers only a spend without the `deploy` frame, self paid, in `MODE_PQ`, sent after the deploy was visible through the RPC.
+- **Sample size.** Two runs of the deploy frame cases about two hours apart on one day, one run of the `MODE_AND` and sponsored cases, one run of M6 with three repeats of the funded case and one of the empty case. The devnet pins EIP-8141 at EIPs commit `2a8d5a46`; limits and receipt formats can change with the next devnet.
