@@ -21,6 +21,8 @@
 #                          with and without an atomic batch, write runs/<id>-vouch-frames/ (needs Foundry)
 #   ./run.sh vouch-test    EIP-8151 vouch, TSTORE rule against the VOUCH precompile of EIPs PR 12949, both in a local EVM (needs Foundry)
 #   ./run.sh vouch-probe   read-only: which of the two the devnet implements (no key, no funds)
+#   ./run.sh devnet-health read-only: chain id, head, client versions per client, funder balance and nonces,
+#                          write runs/<id>-devnet-health/ (no key, no transaction)
 #   ./run.sh vouch         measure the vouch variants on the devnet with the pqsab funder key, write runs/<id>-vouch/
 # Testnets only. Chain id 1 is refused. Keys stay in .secrets/ (mode 600) and are never printed.
 set -euo pipefail
@@ -46,6 +48,7 @@ case "${1:-run}" in
   pqsab-withdraw) ./scripts/build-spamoor.sh; ./bin/pqsab withdraw; exit $? ;;
   vouch-frames) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run6; exit $? ;;
   vouch-test) forge test --root vouch -vv; exit $? ;;
+  devnet-health) node scripts/devnet-health.cjs; exit $? ;;
   vouch-probe) forge build --root vouch --silent; node src/vouch.ts probe; exit $? ;;
   vouch)
     forge build --root vouch --silent
@@ -55,7 +58,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,25p' "$0"; exit 2 ;;
+  *) sed -n '2,27p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent
