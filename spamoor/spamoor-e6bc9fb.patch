@@ -2225,12 +2225,398 @@ index 0000000..87e2829
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c041.go b/cmd/pqsab/c041.go
+new file mode 100644
+index 0000000..be147ad
+--- /dev/null
++++ b/cmd/pqsab/c041.go
+@@ -0,0 +1,380 @@
++// EIP-8151 TSTORE vouch read from DEFAULT and VERIFY frames of an EIP-8141 frame
++// transaction (command `run10`, reports/claude-c/C-022.md open point 4). It reuses the
++// rejected account of run6 (EIP-7851 0xef0101 || VouchFixture, key in KEYS_DIR) and adds:
++//
++//   - DEFAULT frames (caller ENTRY_POINT) that call the account's `run`: vouch and read in
++//     the same DEFAULT frame, and vouch in one of SENDER / DEFAULT, read in the other.
++//   - VERIFY frames: a probe paymaster (geas, below) whose `pay` frame asks ecRecover for
++//     the 128 byte input in its frame data and calls APPROVE(PAYMENT) only if the 32 byte
++//     answer equals the expected word that follows the input (zero = empty answer). A VERIFY
++//     frame cannot emit logs, so inclusion of the transaction is the observation: included
++//     means ecRecover returned the expected word inside the VERIFY frame. Cases: a plain EOA
++//     signature (control, expects the EOA), the account's signature without a vouch
++//     (expects empty), and the account's signature after a DEFAULT frame that vouched for it
++//     earlier in the same transaction (expects empty under the frame boundary rule).
++//
++// The VERIFY cases are sent by a throwaway EOA sender so a transaction that stays pending
++// cannot block the funder's nonce. A vouch written inside a VERIFY frame is not tried:
++// VERIFY runs as STATICCALL, where TSTORE halts.
++package main
++
++import (
++	"bytes"
++	"crypto/ecdsa"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"os"
++	"path/filepath"
++	"strings"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/crypto"
++	"github.com/holiman/uint256"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// probeSource is the VERIFY probe paymaster. frame.data = input[128] || expected[32].
++// Empty calldata (an ordinary call) sends the whole balance to the funder.
++const probeSource = `
++	calldatasize
++	iszero
++	push @withdraw
++	jumpi
++	push 0x80
++	push0
++	push0
++	calldatacopy            ; memory[0:128] = input
++	push 0x20
++	push 0x80
++	push 0x80
++	push0
++	push 0x01
++	gas
++	staticcall              ; ecRecover(input) -> memory[128:160]
++	pop
++	push 0x80
++	mload
++	push 0x80
++	calldataload
++	eq
++	push @approve
++	jumpi
++	push0
++	push0
++	revert
++approve:
++	push 0x01               ; APPROVE_PAYMENT
++	push0
++	push0
++	#bytes 0xaa
++withdraw:
++	push0
++	push0
++	push0
++	push0
++	selfbalance
++	push %s
++	gas
++	call
++	stop
++`
++
++// vouchAccount loads the rejected account of run6 and checks its code.
++func (r *runner) vouchAccount() (*ecdsa.PrivateKey, common.Address, common.Address) {
++	path := env("VOUCH_ACCOUNT_KEY_FILE", filepath.Join(keysDir, "pqsab-20261217T113317Z", "vouch-account.key"))
++
++	body, err := os.ReadFile(path)
++	if err != nil {
++		fatal("read %s: %v", path, err)
++	}
++
++	key, err := crypto.HexToECDSA(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(body)), "0x")))
++	if err != nil {
++		fatal("vouch account key: %v", err)
++	}
++
++	account := crypto.PubkeyToAddress(key.PublicKey)
++	fixture := common.HexToAddress(env("VOUCH_FIXTURE", "0x2554385808112ABf01a534a1071E360657C1Ca86"))
++
++	_, runtime := fixtureArtifact()
++	r.check(bytes.Equal(codeOf(fixture), runtime), "fixture %s has the runtime code of vouch/out", fixture.Hex())
++	r.check(bytes.Equal(codeOf(account), append([]byte{0xef, 0x01, 0x01}, fixture.Bytes()...)), "account %s code is 0xef0101 || fixture (run6 account)", account.Hex())
++	r.rep.Outputs["vouch-account"] = account.Hex()
++	r.rep.Outputs["vouch-fixture"] = fixture.Hex()
++
++	return key, account, fixture
++}
++
++// frameTxOf signs and sends a frame transaction of sender (default code, secp256k1 proof
++// frame 0). For the funder the runner's nonce is used and advanced on inclusion.
++func (r *runner) frameTxOf(key *ecdsa.PrivateKey, caseName string, frames []*txtypes.Frame, kinds []string, timeout time.Duration) *txRow {
++	sender := crypto.PubkeyToAddress(key.PublicKey)
++
++	nonce := nonceOf(sender)
++	if sender == r.funder {
++		nonce = r.nonce
++	}
++
++	tx := txtypes.NewFrameTx(uint256.MustFromBig(r.chainID), sender, nonce, r.fees(), frames)
++	if err := tx.DeriveMaxFee(); err != nil {
++		fatal("max fee: %v", err)
++	}
++
++	if err := tx.SignProof(0, key); err != nil {
++		fatal("sign: %v", err)
++	}
++
++	if err := tx.ValidatePayload(); err != nil {
++		fatal("payload: %v", err)
++	}
++
++	if err := tx.VerifyProofs(); err != nil {
++		fatal("proofs: %v", err)
++	}
++
++	row := r.sendFrameTx(caseName, "frame-tx", tx, kinds, timeout)
++	if row.Included && sender == r.funder {
++		r.nonce++
++	}
++
++	return row
++}
++
++// funderPrefix is proof (secp256k1 of the funder) and self_verify of its default code.
++func (r *runner) funderPrefix() ([]*txtypes.Frame, []string) {
++	return []*txtypes.Frame{
++		txtypes.Secp256k1ProofFrame(r.funder),
++		txtypes.SelfVerifyFrame(txtypes.DefaultCodeVerifyLimits(true)),
++	}, []string{"proof-k1", "self_verify"}
++}
++
++func cmdRun10() {
++	r := newRunner("-vouch-verify-default")
++	key, account, _ := r.vouchAccount()
++	logf("run %s  funder %s  account %s", r.rep.RunID, r.funder.Hex(), account.Hex())
++
++	frameGas := envUint("VOUCH_FRAME_GAS", 120_000)
++	defaultFrame := func(data []byte, gas uint64) *txtypes.Frame {
++		return txtypes.PostOpFrame(account, data, txtypes.FrameLimits{Execution: gas})
++	}
++	senderFrame := func(data []byte) *txtypes.Frame {
++		return txtypes.UserOpFrame(&account, nil, data, txtypes.FrameLimits{Execution: frameGas})
++	}
++
++	results := map[string][]measured{}
++	read := func(name string, row *txRow, want int) []measured {
++		r.check(row.framesOK(), "%s: frame transaction included with all frame statuses 1", name)
++
++		m := readMeasured(filepath.Join(r.dir, "receipts", row.Hash+".json"), account)
++		results[name] = m
++
++		for _, x := range m {
++			r.info("%s: frame %d (%s) variant %d vouch ok %v, ecRecover %s (%d gas), again %s (%d gas)",
++				name, x.Frame, row.Frames[x.Frame].Mode, x.Variant, x.VouchOK, x.First, x.Gas1, x.Second, x.Gas2)
++		}
++
++		r.check(len(m) == want, "%s: %d Measured events in the frame receipts (want %d)", name, len(m), want)
++
++		return m
++	}
++
++	// ---- DEFAULT frames, funder as sender.
++	type twoFrame struct {
++		name        string
++		first, read string // modes of the vouching frame and the reading frame
++		firstFrame  func([]byte) *txtypes.Frame
++		secondFrame func([]byte) *txtypes.Frame
++	}
++
++	if env("VERIFY_ONLY", "") == "" {
++		in := vouchInput("c-041 "+r.rep.RunID+" default-same", key)
++		frames, kinds := r.funderPrefix()
++		m := read("default-same", r.frameTxOf(r.funderKey, "default-same", append(frames, defaultFrame(runCall(variantTstore, in), frameGas)), append(kinds, "default-1"), 5*time.Minute), 1)
++
++		if len(m) == 1 {
++			r.check(m[0].First == "account" && m[0].Second == "account", "default-same: vouch and ecRecover in one DEFAULT frame (caller ENTRY_POINT): %s, %s", m[0].First, m[0].Second)
++		}
++
++		for _, c := range []twoFrame{
++			{name: "sender-then-default", first: "sender", read: "default", firstFrame: senderFrame, secondFrame: func(d []byte) *txtypes.Frame { return defaultFrame(d, frameGas) }},
++			{name: "default-then-sender", first: "default", read: "sender", firstFrame: func(d []byte) *txtypes.Frame { return defaultFrame(d, frameGas) }, secondFrame: senderFrame},
++			{name: "default-then-default", first: "default", read: "default", firstFrame: func(d []byte) *txtypes.Frame { return defaultFrame(d, frameGas) }, secondFrame: func(d []byte) *txtypes.Frame { return defaultFrame(d, frameGas) }},
++		} {
++			in := vouchInput("c-041 "+r.rep.RunID+" "+c.name, key)
++			frames, kinds := r.funderPrefix()
++			frames = append(frames, c.firstFrame(runCall(variantTstore, in)), c.secondFrame(runCall(variantNone, in)))
++			kinds = append(kinds, c.first+"-1", c.read+"-2")
++
++			m := read(c.name, r.frameTxOf(r.funderKey, c.name, frames, kinds, 5*time.Minute), 2)
++			if len(m) == 2 {
++				r.check(m[0].First == "account" && m[0].Second == "account", "%s: the vouching %s frame sees its own vouch: %s, %s", c.name, strings.ToUpper(c.first), m[0].First, m[0].Second)
++				r.info("%s: the next %s frame (no vouch step) gets %s, %s from ecRecover", c.name, strings.ToUpper(c.read), m[1].First, m[1].Second)
++			}
++		}
++	}
++
++	// ---- VERIFY frames: one probe paymaster per case, throwaway sender.
++	// The simulating node's answer to eth_sendRawTransaction is itself an observation: the
++	// probe's pay frame reverts in the validation prefix unless ecRecover returned the
++	// expected word. A case is sent with expectation A; if the node rejects it at send, the
++	// same frames are sent with expectation B. A send that is accepted is not followed by a
++	// second one until it is included or gone, so no transaction is left pending.
++	probeRuntime := compile("probe", fmt.Sprintf(probeSource, r.funder.Hex()))
++	probeInit := append(compile("constructor", constructorSource), probeRuntime...)
++
++	var probes []common.Address
++
++	newProbe := func(name string) common.Address {
++		probe, _ := r.create("setup", "deploy-probe-"+name, probeInit, new(big.Int), envUint("PROBE_GAS", 600_000))
++		r.check(bytes.Equal(codeOf(probe), probeRuntime), "probe %s for %s has the expected runtime (%d bytes)", probe.Hex(), name, len(probeRuntime))
++		r.rep.Outputs["probe-"+name] = probe.Hex()
++		r.transfer("setup", "fund-probe-"+name, probe, new(big.Int).SetUint64(envUint("PROBE_WEI", 10_000_000_000_000_000)))
++		probes = append(probes, probe)
++
++		return probe
++	}
++
++	if err := os.MkdirAll(r.secrets, 0o700); err != nil {
++		fatal("mkdir: %v", err)
++	}
++
++	// One throwaway sender per case: an accepted send that is never included then blocks
++	// only that sender, and it is dropped once its probe is emptied at the end.
++	var (
++		sKey    *ecdsa.PrivateKey
++		sender  common.Address
++		senders []common.Address
++	)
++
++	newSender := func(name string) {
++		k, err := crypto.GenerateKey()
++		if err != nil {
++			fatal("key: %v", err)
++		}
++
++		if err := os.WriteFile(filepath.Join(r.secrets, "verify-sender-"+name+".key"), []byte(hex.EncodeToString(crypto.FromECDSA(k))+"\n"), 0o600); err != nil {
++			fatal("write key: %v", err)
++		}
++
++		sKey, sender = k, crypto.PubkeyToAddress(k.PublicKey)
++		senders = append(senders, sender)
++		r.rep.Outputs["sender-"+name] = sender.Hex()
++		r.transfer("setup", "create-sender-"+name, sender, new(big.Int).SetUint64(1_000_000_000_000))
++	}
++
++	payGas := envUint("PAY_GAS", 30_000)
++	verifyTx := func(name string, probe common.Address, input []byte, expect common.Address, pre []*txtypes.Frame, preKinds []string) *txRow {
++		// expected word: the address left-padded; the zero address stands for an empty answer
++		data := append(append([]byte{}, input...), common.LeftPadBytes(expect.Bytes(), 32)...)
++
++		frames := []*txtypes.Frame{txtypes.Secp256k1ProofFrame(sender)}
++		kinds := []string{"proof-k1"}
++		frames = append(frames, pre...)
++		kinds = append(kinds, preKinds...)
++		frames = append(frames,
++			txtypes.OnlyVerifyFrame(txtypes.DefaultCodeVerifyLimits(true)),
++			txtypes.PayFrame(probe, data, txtypes.FrameLimits{Execution: payGas}),
++			txtypes.UserOpFrame(nil, nil, nil, txtypes.FrameLimits{Execution: 10_000}),
++		)
++		kinds = append(kinds, "only_verify", "pay-probe", "user_op")
++
++		return r.frameTxOf(sKey, name, frames, kinds, time.Duration(envUint("VERIFY_WAIT_S", 480))*time.Second)
++	}
++
++	label := func(a common.Address) string {
++		switch a {
++		case common.Address{}:
++			return "empty"
++		case account:
++			return "account"
++		}
++
++		return a.Hex()
++	}
++
++	rejected := func(row *txRow) bool { return strings.Contains(row.SendAnswer, `"error"`) }
++
++	tryBoth := func(name string, input []byte, a, b common.Address, pre []*txtypes.Frame, preKinds []string) {
++		newSender(name)
++		probe := newProbe(name)
++
++		row := verifyTx(name+"-expect-"+label(a), probe, input, a, pre, preKinds)
++		switch {
++		case row.Included:
++			r.check(row.framesOK(), "%s: included with expectation %s: ecRecover in the VERIFY (pay) frame returned %s", name, label(a), label(a))
++
++			if len(pre) > 0 {
++				read(name, row, 1)
++			}
++
++			return
++		case !rejected(row):
++			r.info("%s: expectation %s accepted at send but not included; sender nonce latest %d pending %d", name, label(a), nonceOf(sender), pendingNonceOf(sender))
++
++			return
++		}
++
++		r.info("%s: expectation %s rejected at send: %.160s", name, label(a), row.SendAnswer)
++
++		row = verifyTx(name+"-expect-"+label(b), probe, input, b, pre, preKinds)
++		switch {
++		case row.Included:
++			r.check(row.framesOK(), "%s: included with expectation %s: ecRecover in the VERIFY (pay) frame returned %s", name, label(b), label(b))
++
++			if len(pre) > 0 {
++				read(name, row, 1)
++			}
++		case rejected(row):
++			r.info("%s: expectation %s also rejected at send: %.160s", name, label(b), row.SendAnswer)
++		default:
++			r.info("%s: expectation %s accepted at send but not included; sender nonce latest %d pending %d", name, label(b), nonceOf(sender), pendingNonceOf(sender))
++		}
++	}
++
++	// Outside any frame transaction: what eth_call of ecRecover returns for the account's signature.
++	diag := vouchInput("c-041 "+r.rep.RunID+" eth_call", key)
++	if out, raw, err := call("eth_call", map[string]string{"to": ecRecoverAddr.Hex(), "data": "0x" + hex.EncodeToString(diag)}, "latest"); err == nil {
++		r.info("eth_call ecRecover (0x01) of the rejected account's signature, outside a frame transaction: %s", strings.TrimSpace(string(out)))
++	} else {
++		r.info("eth_call ecRecover failed: %v %s", err, raw)
++	}
++
++	eoaKey, _ := crypto.GenerateKey()
++	eoa := crypto.PubkeyToAddress(eoaKey.PublicKey)
++	r.rep.Outputs["verify-control-eoa"] = eoa.Hex()
++
++	// Each case sends the expectation that should fail first, then the one that should hold.
++	tryBoth("verify-eoa", vouchInput("c-041 "+r.rep.RunID+" verify-eoa", eoaKey), common.Address{}, eoa, nil, nil)
++	tryBoth("verify-account", vouchInput("c-041 "+r.rep.RunID+" verify-account", key), account, common.Address{}, nil, nil)
++
++	in := vouchInput("c-041 "+r.rep.RunID+" default-then-verify", key)
++	vouchFrame := defaultFrame(runCall(variantTstore, in), envUint("PREFIX_DEFAULT_GAS", 35_000))
++	tryBoth("default-then-verify", in, account, common.Address{}, []*txtypes.Frame{vouchFrame}, []string{"default-vouch"})
++
++	// Return each probe's balance to the funder (empty calldata path).
++	for _, probe := range probes {
++		before := balanceOf(probe)
++		r.transfer("setup", "withdraw-"+probe.Hex()[:10], probe, new(big.Int))
++		r.check(balanceOf(probe).Sign() == 0, "probe %s: balance %s wei returned to the funder", probe.Hex(), before)
++	}
++
++	// A pending send whose probe is now empty fails revalidation and is dropped.
++	time.Sleep(time.Duration(envUint("EVICT_WAIT_S", 60)) * time.Second)
++
++	for _, a := range senders {
++		r.info("verify sender %s after the probes were emptied: nonce latest %d pending %d", a.Hex(), nonceOf(a), pendingNonceOf(a))
++	}
++
++	body, _ := json.MarshalIndent(results, "", "  ")
++	r.save("measured.json", append(body, '\n'))
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
++
++func pendingNonceOf(addr common.Address) uint64 {
++	return quantity(mustCall("eth_getTransactionCount", addr.Hex(), "pending")).Uint64()
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..2205ff1
+index 0000000..617e50e
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1030 @@
+@@ -0,0 +1,1032 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -3255,10 +3641,12 @@ index 0000000..2205ff1
 +		cmdRun8()
 +	case len(os.Args) == 2 && os.Args[1] == "run9":
 +		cmdRun9()
++	case len(os.Args) == 2 && os.Args[1] == "run10":
++		cmdRun10()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex

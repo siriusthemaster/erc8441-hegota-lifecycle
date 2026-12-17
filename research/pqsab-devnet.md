@@ -36,6 +36,7 @@ Layouts sent:
 ./run.sh pqsab-pq-chain        # ECDSA free chain: a PQ account paid by a PQ account pays an output (B2), writes runs/<id>-pqsab-pq-chain/
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
+./run.sh vouch-verify-default  # EIP-8151 TSTORE vouch read from DEFAULT frames and a VERIFY (pay) frame, writes runs/<id>-vouch-verify-default/
 ./run.sh vouch-frames          # EIP-8151 TSTORE vouch across frames of a frame transaction, writes runs/<id>-vouch-frames/
 ```
 
@@ -54,6 +55,9 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T113910Z-pqsab-sponsor-reimburse` | `./run.sh pqsab-sponsor-reimburse` (17 Dec) | 11:39:10 | 21641 to 21682 | 18 PASS, 0 FAIL; stopped at the last step (withdrawal request out of gas) |
 | `runs/20261217T122730Z-pqsab-b3` | `./run.sh pqsab-b3` (B3, 17 Dec) | 12:27:30 | 21882 to 21896 | 26 PASS, 0 FAIL |
 | `runs/20261217T123504Z-pqsab-pq-chain` | `./run.sh pqsab-pq-chain` (17 Dec) | 12:35:04 | 21920 to 21942 | 40 PASS, 0 FAIL |
+| `runs/20261217T124431Z-vouch-verify-default` | `./run.sh vouch-verify-default` (17 Dec) | 12:44:31 | 21967 to 22001 | 16 PASS, 2 FAIL (the two VERIFY sends, not included) |
+| `runs/20261217T125345Z-vouch-verify-default` | `VERIFY_ONLY=1 ./run.sh vouch-verify-default` (17 Dec) | 12:53:45 | 22013 to 22056 | 4 PASS, 0 FAIL; VERIFY send not included |
+| `runs/20261217T130428Z-vouch-verify-default` | `VERIFY_ONLY=1 VERIFY_WAIT_S=180 ./run.sh vouch-verify-default` (17 Dec) | 13:04:28 | 22067 to 22123 | 8 PASS, 0 FAIL; VERIFY sends not included |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -351,3 +355,42 @@ Reading: the hop payment is 939,268 in three of three and the output spend 392,2
 The `user_op` frame receipts of root pays hop 2 and 3 report 554,039 execution gas (24,659 + 529,380, the combined form), the client difference of sections 10 and 11; the tables use the split form. The transaction `gasUsed` is the same in all six B2 payments.
 
 Limits: one run, three repeats, one day; the root still needs one ECDSA step to enter the chain; unreviewed 226 byte build.
+
+## 16. EIP-8151 TSTORE vouch read from DEFAULT and VERIFY frames (devnet, 17 December 2026)
+
+Command `./run.sh vouch-verify-default` (`pqsab run10`). Extends section 12, which used `SENDER` frames only. Same account `0xDe8dB0133bE401A9B575BB749833537a72343E45` (`0xef0101 || fixture 0x2554385808112ABf01a534a1071E360657C1Ca86`, set up in section 12, reused; the tool checks both codes before sending).
+
+### DEFAULT frames (devnet)
+
+Run `runs/20261217T124431Z-vouch-verify-default`, blocks 21967 to 21971. Frame transactions of the funder EOA: `proof` (secp256k1, 3,100), `self_verify` (default code, 100), then frames that call the account's `run`. A `DEFAULT` frame runs with caller `ENTRY_POINT`. Values are what `ecRecover` returned for the account's signature, read from the fixture's `Measured` event in each frame receipt.
+
+| tx | gas used | frame 2: `run(TSTORE)` | frame 3: `run(NONE)`, same signature |
+|---|---:|---|---|
+| default-same: frame 2 `DEFAULT`, block 21967, `0x7ebbd83d2166a921213bbbfec987951ccae013f05997209c220564f3add32f73` | 42,016 | account, account; 18,074 | |
+| sender-then-default: `SENDER`, `DEFAULT`, block 21969, `0x19428129c5fc74c72833e6e493b9de5e7bcc211cc57fb013340198439e2cd733` | 60,960 | account, account; 18,074 | empty, empty; 11,941 |
+| default-then-sender: `DEFAULT`, `SENDER`, block 21970, `0x53e143d00bb6edca2a182ee88f76f61f12991534eb5e72b9e27de1e5a86f77c0` | 60,960 | account, account; 18,074 | empty, empty; 11,941 |
+| default-then-default: `DEFAULT`, `DEFAULT`, block 21971, `0x5e5351f5819a129f60ab2dc02cb9a5a1baf6d4f28c8051d567028ac7a942b318` | 60,960 | account, account; 18,074 | empty, empty; 11,941 |
+
+Reading (devnet): a vouch written in a `DEFAULT` frame covers an `ecRecover` in the same frame, as in a `SENDER` frame; the caller (`ENTRY_POINT` or the sender) does not change it. Across a frame boundary the vouch is gone in all four mode pairs. Frame gas is the same in both modes (18,074 and 11,941, as in section 12).
+
+### VERIFY frames (not observed: blocked by the tooling on this devnet)
+
+A `VERIFY` frame cannot write the vouch (it runs as `STATICCALL`, where TSTORE halts), so the only open question is what `ecRecover` returns there, with and without a vouch written by an earlier `DEFAULT` frame. A `VERIFY` frame cannot emit logs, so the tool used a probe paymaster (71 bytes of geas in `c041.go`): its `pay` frame calls `ecRecover` with the 128 byte input in its frame data and calls `APPROVE(PAYMENT)` only if the answer equals the expected word that follows; inclusion would be the observation. Senders were throwaway EOAs (default code, `only_verify`), funded with 10^12 wei so they exist; the funder nonce was never at risk.
+
+Result, three attempts (devnet sends, none included):
+
+| run | case | expectation | send answer | included |
+|---|---|---|---|---|
+| `20261217T124431Z` | EOA signature (control) | the EOA | accepted (hash returned) | no, 3 min wait |
+| `20261217T124431Z` | account signature | empty | rejected: "validation-prefix simulation failed, validation prefix frame reverted" | no |
+| `20261217T124431Z` | DEFAULT vouch, then VERIFY | empty, then the account | rejected: "insufficient funds for gas * price + value" (both) | no |
+| `20261217T125345Z` | EOA signature (control) | the EOA | accepted | no, 8 min wait |
+| `20261217T130428Z` | EOA signature | empty (wrong on purpose) | accepted | no, 3 min wait |
+| `20261217T130428Z` | account signature | the account (wrong under EIP-8151) | accepted | no, 3 min wait |
+| `20261217T130428Z` | DEFAULT vouch, then VERIFY | the account | accepted | no, 3 min wait |
+
+Why this is not a result: no probe-paid transaction was included in seven sends, with waits up to 8 minutes, while every self-paid frame transaction of the same runs was included within about 30 s. The public RPC accepted sends whose expectation is wrong by construction (an EOA signature expected empty), so acceptance at send does not show what `ecRecover` returned. The one rejection with "validation prefix frame reverted" came while another send to the same sender and a probe was pending, and the RPC is load balanced over several clients; it cannot be attributed to the probe's comparison. The likely cause of non-inclusion is the non-canonical paymaster (EIP-8141 lets nodes hold at most one pending transaction per non-canonical paymaster and gives no inclusion guarantee), but the runs do not show it. Outside any frame transaction, `eth_call` of `ecRecover` with the account's signature returned empty (`0x`).
+
+After each run the probes were emptied to the funder (five withdrawals, 15,137 gas each, listed in the run reports); a send whose probe is empty fails revalidation. The senders of the first two runs showed latest = pending nonce 0 afterwards; one sender of the third run still showed a pending send right after the run (`0x878cD4201318Cbc5dEBc1c872a5CB9288Cc5DFb7`, nonce 0); it holds 10^12 wei and its probe is empty, so the send cannot pay.
+
+Limits: one run of the DEFAULT cases, one account, one fixture build. The tool in the repo is the one of the second and third attempts (one probe and one sender per case, the failing expectation first, waits set by `VERIFY_WAIT_S`); the first attempt used one probe and one sender for all three cases.

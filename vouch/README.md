@@ -62,6 +62,9 @@ Outcome of `ecRecover` for the account's signature after each vouch step. "devne
 | next transaction | gone (devnet, local) | gone (local) |
 | next frame of an EIP-8141 frame transaction | gone (devnet, run `runs/20261217T113317Z-vouch-frames`, tx 0x53390c34...) | still set (PAPER) |
 | next frame inside one atomic batch | gone (devnet, tx 0xb5d7c794...) | still set (PAPER) |
+| vouch and recover in one `DEFAULT` frame (caller `ENTRY_POINT`) | account, account (devnet, run `runs/20261217T124431Z-vouch-verify-default`, tx 0x7ebbd83d...) | account (PAPER) |
+| next frame, `SENDER` to `DEFAULT`, `DEFAULT` to `SENDER`, `DEFAULT` to `DEFAULT` | gone in all three (devnet, txs 0x19428129..., 0x53e143d0..., 0x5e5351f5...) | still set (PAPER) |
+| recover in a `VERIFY` frame | not observed: probe paymaster sends were never included (research/pqsab-devnet.md section 16) | not observed |
 | the vouch step of the other rule | a call to `0x12` does nothing (devnet, local) | a TSTORE of the slot does nothing (local) |
 | code run by `DELEGATECALL` from the account | can vouch (PAPER) | can vouch (PAPER) |
 | a contract that already calls `0x12` | no effect | now pays 100 gas, and halts if the call is static (PAPER; devnet today: static call succeeds) |

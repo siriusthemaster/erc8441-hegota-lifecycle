@@ -1,0 +1,139 @@
+{
+  "runId": "20261217T125345Z",
+  "chainId": 705632405,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "web3ClientVersion": "besu/v26.12-develop-fb840c4/linux-x86_64/openjdk-java-25",
+  "startedUTC": "2026-12-17T12:53:46Z",
+  "funder": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+  "factory": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+  "initcodeBytes": 237,
+  "runtimeBytes": 226,
+  "accountInitcodePrefixKeccak": "0xc0037922731a9050799ff10c8a2212eea06fe86620c6ed2a1be1954c92d19f28",
+  "feeCapWei": "10000000000",
+  "tipCapWei": "1000000000",
+  "outputs": {
+    "probe-verify-eoa": "0xa53BDDeB7bF23A393347817F93E6c47CD0E45C4a",
+    "verify-control-eoa": "0xAdd2B8E728d931A76CFdd151004bbd4D62d72a79",
+    "verify-sender": "0xAc79F2fEe0440997a4262c8a01491E6121E3d99b",
+    "vouch-account": "0xDe8dB0133bE401A9B575BB749833537a72343E45",
+    "vouch-fixture": "0x2554385808112ABf01a534a1071E360657C1Ca86"
+  },
+  "txs": [
+    {
+      "case": "setup",
+      "label": "create-verify-sender",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0x0d64e4e76c438caf09c7537df6952a275ff6d47b5bd2121312296c17283e5120",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x0d64e4e76c438caf09c7537df6952a275ff6d47b5bd2121312296c17283e5120",
+      "included": true,
+      "block": 22013,
+      "gasUsed": 204600,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x0d64e4e76c438caf09c7537df6952a275ff6d47b5bd2121312296c17283e5120\"}"
+    },
+    {
+      "case": "setup",
+      "label": "deploy-probe-verify-eoa",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0xdb46b204049fd31fe9c2eeb95747e61dda24cc5034d438c341264aaa4565b503",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0xdb46b204049fd31fe9c2eeb95747e61dda24cc5034d438c341264aaa4565b503",
+      "included": true,
+      "block": 22014,
+      "gasUsed": 317593,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0xdb46b204049fd31fe9c2eeb95747e61dda24cc5034d438c341264aaa4565b503\"}"
+    },
+    {
+      "case": "setup",
+      "label": "fund-probe-verify-eoa",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0x4123f5cb6051feda7ddb251bf95d6fda6a4e9ae762bfc9a73a9ae73ea19609c3",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x4123f5cb6051feda7ddb251bf95d6fda6a4e9ae762bfc9a73a9ae73ea19609c3",
+      "included": true,
+      "block": 22015,
+      "gasUsed": 30137,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x4123f5cb6051feda7ddb251bf95d6fda6a4e9ae762bfc9a73a9ae73ea19609c3\"}"
+    },
+    {
+      "case": "verify-eoa-expect-0xAdd2B8E728d931A76CFdd151004bbd4D62d72a79",
+      "label": "frame-tx",
+      "type": "0x6",
+      "sender": "0xAc79F2fEe0440997a4262c8a01491E6121E3d99b",
+      "hash": "0x7991b427a57d50a657843b3947b8ca42476d3c127baaf46624759b757f0ab635",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x7991b427a57d50a657843b3947b8ca42476d3c127baaf46624759b757f0ab635\"}",
+      "intrinsicGas": 17468,
+      "calldataFloorGas": 36128,
+      "maxGas": 85568,
+      "prefixFrames": 3,
+      "prefixLimitExecution": 58100,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof-k1",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0xAc79F2fEe0440997a4262c8a01491E6121E3d99b",
+          "dataBytes": 0,
+          "limitExecution": 25000,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "pay-probe",
+          "mode": "VERIFY",
+          "target": "0xa53BDDeB7bF23A393347817F93E6c47CD0E45C4a",
+          "dataBytes": 160,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 3,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0xAc79F2fEe0440997a4262c8a01491E6121E3d99b",
+          "dataBytes": 0,
+          "limitExecution": 10000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 8m0s"
+    },
+    {
+      "case": "setup",
+      "label": "withdraw-0xa53BDDeB",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0xba3caa9e52eb21bbe14505375d653b4ab91bcd808798a15f4bf2d98e53ab0766",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0xba3caa9e52eb21bbe14505375d653b4ab91bcd808798a15f4bf2d98e53ab0766",
+      "included": true,
+      "block": 22056,
+      "gasUsed": 15137,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0xba3caa9e52eb21bbe14505375d653b4ab91bcd808798a15f4bf2d98e53ab0766\"}"
+    }
+  ],
+  "checks": [
+    "PASS fixture 0x2554385808112ABf01a534a1071E360657C1Ca86 has the runtime code of vouch/out",
+    "PASS account 0xDe8dB0133bE401A9B575BB749833537a72343E45 code is 0xef0101 || fixture (run6 account)",
+    "INFO eth_call ecRecover (0x01) of the rejected account's signature, outside a frame transaction: \"0x\"",
+    "PASS probe 0xa53BDDeB7bF23A393347817F93E6c47CD0E45C4a for verify-eoa has the expected runtime (71 bytes)",
+    "INFO verify-eoa: expectation 0xAdd2B8E728d931A76CFdd151004bbd4D62d72a79 accepted at send but not included; sender nonce latest 0 pending 1",
+    "INFO verify-account: skipped, the verify sender has a pending transaction (nonce latest 0 pending 1)",
+    "INFO default-then-verify: skipped, the verify sender has a pending transaction (nonce latest 0 pending 1)",
+    "INFO verify sender 0xAc79F2fEe0440997a4262c8a01491E6121E3d99b nonce latest 0 pending 1",
+    "PASS probe 0xa53BDDeB7bF23A393347817F93E6c47CD0E45C4a: balance 0 wei returned to the funder"
+  ]
+}

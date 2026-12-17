@@ -23,6 +23,8 @@
 #   ./run.sh pqsab-withdraw    request a withdrawal of the paymaster balance, or execute it after its 12 hour delay
 #   ./run.sh vouch-frames  EIP-8151 TSTORE vouch across EIP-8141 frames: vouch in one SENDER frame, ecRecover in the next,
 #                          with and without an atomic batch, write runs/<id>-vouch-frames/ (needs Foundry)
+#   ./run.sh vouch-verify-default  EIP-8151 TSTORE vouch read from DEFAULT frames and from a VERIFY (pay) frame, reusing the
+#                                  vouch-frames account, write runs/<id>-vouch-verify-default/ (needs Foundry)
 #   ./run.sh vouch-test    EIP-8151 vouch, TSTORE rule against the VOUCH precompile of EIPs PR 12949, both in a local EVM (needs Foundry)
 #   ./run.sh vouch-probe   read-only: which of the two the devnet implements (no key, no funds)
 #   ./run.sh vouch         measure the vouch variants on the devnet with the pqsab funder key, write runs/<id>-vouch/
@@ -51,6 +53,7 @@ case "${1:-run}" in
   pqsab-sponsor-reimburse) forge build --root sponsor --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run7; exit $? ;;
   pqsab-withdraw) ./scripts/build-spamoor.sh; ./bin/pqsab withdraw; exit $? ;;
   vouch-frames) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run6; exit $? ;;
+  vouch-verify-default) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run10; exit $? ;;
   vouch-test) forge test --root vouch -vv; exit $? ;;
   vouch-probe) forge build --root vouch --silent; node src/vouch.ts probe; exit $? ;;
   vouch)
@@ -61,7 +64,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,29p' "$0"; exit 2 ;;
+  *) sed -n '2,31p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent
