@@ -33,3 +33,7 @@ Same in all 7: `blockHash`, `blockNumber` 0x408f, `contractAddress` null, `cumul
 | present in some only | besu no `payer`, no `frameReceipts`; `executionGasUsed` absent in erigon and nimbus-el; `stateGasUsed` absent in erigon; nimbus-el frame logs without `blockNumber`, `transactionHash`, `transactionIndex`, `blockHash`, `blockTimestamp`, `logIndex`, `removed`; nimbus-el top-level `logs` empty; `blobGas*` in besu and reth | besu no `payer`, no `frameReceipts`; `blobGas*` in besu and reth |
 
 So after the redeploy the three differences that remain for a frame tx receipt are: besu has no frame fields, reth reports `to` = sender where the others report null, and besu and reth add `blobGasUsed`/`blobGasPrice`. The key order differs per client (listed at the end of each `diff-*.md`); it carries no data.
+
+## Two more frame receipts (C-148)
+
+`c148-reth-to-20261217T225452Z/`: `0x09ac71f7…` (sponsored, payer is not the sender) and `0x03cab563…` (self paid), 7 clients each, all pins confirmed. reth again returns `to` = sender where the other six return null, also when the payer differs from the sender; reth's own transaction object for the same tx has no `to`. Details and the spec reading in that folder's README.

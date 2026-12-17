@@ -1,0 +1,9 @@
+# web3_clientVersion per client, hegota-devnet-0 (devnet), read only, 2026-12-17T22:55:03Z
+# client	version	upstream	pin
+geth	Geth/v1.17.12-unstable-189a6185-20261217/linux-amd64/go1.27.5	https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io	confirmed
+besu	besu/v26.12-develop-a11401a/linux-x86_64/openjdk-java-25	https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io	confirmed
+erigon	erigon/3.10.0-dev-251ceb6c/linux-amd64/go1.27.5	https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io	confirmed
+reth	reth/v2.12.1-329a28b/x86_64-unknown-linux-gnu	https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io	confirmed
+nimbusel	Nimbus/v0.4.5-26a0bc8a/linux-amd64/Nim-2.2.14	https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io	confirmed
+nethermind	Nethermind/v2.4.0-preview+21bb37f3-f/linux-x64/dotnet11.0.0	https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io	confirmed
+ethrex	ethrex/v33.0.0-hegota-devnet-0-0972f6abe56973b7289955389346fa4cb6d45eec/x86_64-unknown-linux-gnu/rustc-v1.102.0-nightly	https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io	confirmed

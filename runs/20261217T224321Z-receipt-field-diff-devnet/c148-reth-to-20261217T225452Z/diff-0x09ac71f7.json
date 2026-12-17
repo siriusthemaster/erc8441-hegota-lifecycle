@@ -1,0 +1,1223 @@
+{
+ "tx": "0x09ac71f7",
+ "clients": [
+  "geth",
+  "besu",
+  "erigon",
+  "reth",
+  "nimbusel",
+  "nethermind",
+  "ethrex"
+ ],
+ "fields": [
+  {
+   "field": "blockHash",
+   "kind": "same",
+   "values": {
+    "geth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "besu": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "erigon": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "reth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nimbusel": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nethermind": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "ethrex": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303"
+   }
+  },
+  {
+   "field": "blockNumber",
+   "kind": "same",
+   "values": {
+    "geth": "0x54ad",
+    "besu": "0x54ad",
+    "erigon": "0x54ad",
+    "reth": "0x54ad",
+    "nimbusel": "0x54ad",
+    "nethermind": "0x54ad",
+    "ethrex": "0x54ad"
+   }
+  },
+  {
+   "field": "contractAddress",
+   "kind": "same",
+   "values": {
+    "geth": "null",
+    "besu": "null",
+    "erigon": "null",
+    "reth": "null",
+    "nimbusel": "null",
+    "nethermind": "null",
+    "ethrex": "null"
+   }
+  },
+  {
+   "field": "cumulativeGasUsed",
+   "kind": "same",
+   "values": {
+    "geth": "0x7ce528",
+    "besu": "0x7ce528",
+    "erigon": "0x7ce528",
+    "reth": "0x7ce528",
+    "nimbusel": "0x7ce528",
+    "nethermind": "0x7ce528",
+    "ethrex": "0x7ce528"
+   }
+  },
+  {
+   "field": "effectiveGasPrice",
+   "kind": "same",
+   "values": {
+    "geth": "0x3b9aca07",
+    "besu": "0x3b9aca07",
+    "erigon": "0x3b9aca07",
+    "reth": "0x3b9aca07",
+    "nimbusel": "0x3b9aca07",
+    "nethermind": "0x3b9aca07",
+    "ethrex": "0x3b9aca07"
+   }
+  },
+  {
+   "field": "frameReceipts[0].status",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x1",
+    "besu": null,
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "frameReceipts[0].gasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x5334",
+    "besu": null,
+    "erigon": "0x5334",
+    "reth": "0x5334",
+    "nimbusel": "0x5334",
+    "nethermind": "0x5334",
+    "ethrex": "0x5334"
+   }
+  },
+  {
+   "field": "frameReceipts[0].executionGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x5334",
+    "besu": null,
+    "erigon": "0x5334",
+    "reth": "0x5334",
+    "nimbusel": "0x5334",
+    "nethermind": "0x5334",
+    "ethrex": "0x5334"
+   }
+  },
+  {
+   "field": "frameReceipts[0].stateGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x0",
+    "besu": null,
+    "erigon": "0x0",
+    "reth": "0x0",
+    "nimbusel": "0x0",
+    "nethermind": "0x0",
+    "ethrex": "0x0"
+   }
+  },
+  {
+   "field": "frameReceipts[0].logs",
+   "kind": "missing in some",
+   "values": {
+    "geth": "[]",
+    "besu": null,
+    "erigon": "[]",
+    "reth": "[]",
+    "nimbusel": "[]",
+    "nethermind": "[]",
+    "ethrex": "[]"
+   }
+  },
+  {
+   "field": "frameReceipts[1].status",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x1",
+    "besu": null,
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "frameReceipts[1].gasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xc1c",
+    "besu": null,
+    "erigon": "0xc1c",
+    "reth": "0xc1c",
+    "nimbusel": "0xc1c",
+    "nethermind": "0xc1c",
+    "ethrex": "0xc1c"
+   }
+  },
+  {
+   "field": "frameReceipts[1].executionGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xc1c",
+    "besu": null,
+    "erigon": "0xc1c",
+    "reth": "0xc1c",
+    "nimbusel": "0xc1c",
+    "nethermind": "0xc1c",
+    "ethrex": "0xc1c"
+   }
+  },
+  {
+   "field": "frameReceipts[1].stateGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x0",
+    "besu": null,
+    "erigon": "0x0",
+    "reth": "0x0",
+    "nimbusel": "0x0",
+    "nethermind": "0x0",
+    "ethrex": "0x0"
+   }
+  },
+  {
+   "field": "frameReceipts[1].logs",
+   "kind": "missing in some",
+   "values": {
+    "geth": "[]",
+    "besu": null,
+    "erigon": "[]",
+    "reth": "[]",
+    "nimbusel": "[]",
+    "nethermind": "[]",
+    "ethrex": "[]"
+   }
+  },
+  {
+   "field": "frameReceipts[2].status",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x1",
+    "besu": null,
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "frameReceipts[2].gasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x84fb2",
+    "besu": null,
+    "erigon": "0x84fb2",
+    "reth": "0x84fb2",
+    "nimbusel": "0x84fb2",
+    "nethermind": "0x84fb2",
+    "ethrex": "0x84fb2"
+   }
+  },
+  {
+   "field": "frameReceipts[2].executionGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x3bce",
+    "besu": null,
+    "erigon": "0x3bce",
+    "reth": "0x3bce",
+    "nimbusel": "0x3bce",
+    "nethermind": "0x3bce",
+    "ethrex": "0x3bce"
+   }
+  },
+  {
+   "field": "frameReceipts[2].stateGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x813e4",
+    "besu": null,
+    "erigon": "0x813e4",
+    "reth": "0x813e4",
+    "nimbusel": "0x813e4",
+    "nethermind": "0x813e4",
+    "ethrex": "0x813e4"
+   }
+  },
+  {
+   "field": "frameReceipts[2].logs",
+   "kind": "missing in some",
+   "values": {
+    "geth": "[]",
+    "besu": null,
+    "erigon": "[]",
+    "reth": "[]",
+    "nimbusel": "[]",
+    "nethermind": "[]",
+    "ethrex": "[]"
+   }
+  },
+  {
+   "field": "frameReceipts[3].status",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x1",
+    "besu": null,
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "frameReceipts[3].gasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x185",
+    "besu": null,
+    "erigon": "0x185",
+    "reth": "0x185",
+    "nimbusel": "0x185",
+    "nethermind": "0x185",
+    "ethrex": "0x185"
+   }
+  },
+  {
+   "field": "frameReceipts[3].executionGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x185",
+    "besu": null,
+    "erigon": "0x185",
+    "reth": "0x185",
+    "nimbusel": "0x185",
+    "nethermind": "0x185",
+    "ethrex": "0x185"
+   }
+  },
+  {
+   "field": "frameReceipts[3].stateGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x0",
+    "besu": null,
+    "erigon": "0x0",
+    "reth": "0x0",
+    "nimbusel": "0x0",
+    "nethermind": "0x0",
+    "ethrex": "0x0"
+   }
+  },
+  {
+   "field": "frameReceipts[3].logs",
+   "kind": "missing in some",
+   "values": {
+    "geth": "[]",
+    "besu": null,
+    "erigon": "[]",
+    "reth": "[]",
+    "nimbusel": "[]",
+    "nethermind": "[]",
+    "ethrex": "[]"
+   }
+  },
+  {
+   "field": "frameReceipts[4].status",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x1",
+    "besu": null,
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "frameReceipts[4].gasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x219c",
+    "besu": null,
+    "erigon": "0x219c",
+    "reth": "0x219c",
+    "nimbusel": "0x219c",
+    "nethermind": "0x219c",
+    "ethrex": "0x219c"
+   }
+  },
+  {
+   "field": "frameReceipts[4].executionGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x219c",
+    "besu": null,
+    "erigon": "0x219c",
+    "reth": "0x219c",
+    "nimbusel": "0x219c",
+    "nethermind": "0x219c",
+    "ethrex": "0x219c"
+   }
+  },
+  {
+   "field": "frameReceipts[4].stateGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x0",
+    "besu": null,
+    "erigon": "0x0",
+    "reth": "0x0",
+    "nimbusel": "0x0",
+    "nethermind": "0x0",
+    "ethrex": "0x0"
+   }
+  },
+  {
+   "field": "frameReceipts[4].logs",
+   "kind": "missing in some",
+   "values": {
+    "geth": "[]",
+    "besu": null,
+    "erigon": "[]",
+    "reth": "[]",
+    "nimbusel": "[]",
+    "nethermind": "[]",
+    "ethrex": "[]"
+   }
+  },
+  {
+   "field": "frameReceipts[5].status",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x1",
+    "besu": null,
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "frameReceipts[5].gasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x2319f",
+    "besu": null,
+    "erigon": "0x2319f",
+    "reth": "0x2319f",
+    "nimbusel": "0x2319f",
+    "nethermind": "0x2319f",
+    "ethrex": "0x2319f"
+   }
+  },
+  {
+   "field": "frameReceipts[5].executionGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xb31f",
+    "besu": null,
+    "erigon": "0xb31f",
+    "reth": "0xb31f",
+    "nimbusel": "0xb31f",
+    "nethermind": "0xb31f",
+    "ethrex": "0xb31f"
+   }
+  },
+  {
+   "field": "frameReceipts[5].stateGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x17e80",
+    "besu": null,
+    "erigon": "0x17e80",
+    "reth": "0x17e80",
+    "nimbusel": "0x17e80",
+    "nethermind": "0x17e80",
+    "ethrex": "0x17e80"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].address",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "besu": null,
+    "erigon": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "reth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nimbusel": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nethermind": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "ethrex": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].topics[0]",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "besu": null,
+    "erigon": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "reth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nimbusel": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nethermind": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "ethrex": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].topics[1]",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "besu": null,
+    "erigon": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "reth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nimbusel": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nethermind": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "ethrex": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].topics[2]",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "besu": null,
+    "erigon": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "reth": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "nimbusel": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "nethermind": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "ethrex": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].data",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "besu": null,
+    "erigon": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "reth": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "nimbusel": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "nethermind": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "ethrex": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].blockNumber",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x54ad",
+    "besu": null,
+    "erigon": "0x54ad",
+    "reth": "0x54ad",
+    "nimbusel": "0x54ad",
+    "nethermind": "0x54ad",
+    "ethrex": "0x54ad"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].transactionHash",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "besu": null,
+    "erigon": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "reth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nimbusel": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nethermind": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "ethrex": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].transactionIndex",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x24",
+    "besu": null,
+    "erigon": "0x24",
+    "reth": "0x24",
+    "nimbusel": "0x24",
+    "nethermind": "0x24",
+    "ethrex": "0x24"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].blockHash",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "besu": null,
+    "erigon": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "reth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nimbusel": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nethermind": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "ethrex": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].blockTimestamp",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x6b23cb9c",
+    "besu": null,
+    "erigon": "0x6b23cb9c",
+    "reth": "0x6b23cb9c",
+    "nimbusel": "0x6b23cb9c",
+    "nethermind": "0x6b23cb9c",
+    "ethrex": "0x6b23cb9c"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].logIndex",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xc",
+    "besu": null,
+    "erigon": "0xc",
+    "reth": "0xc",
+    "nimbusel": "0xc",
+    "nethermind": "0xc",
+    "ethrex": "0xc"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[0].removed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "false",
+    "besu": null,
+    "erigon": "false",
+    "reth": "false",
+    "nimbusel": "false",
+    "nethermind": "false",
+    "ethrex": "false"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].address",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "besu": null,
+    "erigon": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "reth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nimbusel": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nethermind": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "ethrex": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].topics[0]",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "besu": null,
+    "erigon": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "reth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nimbusel": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nethermind": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "ethrex": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].topics[1]",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "besu": null,
+    "erigon": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "reth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nimbusel": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nethermind": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "ethrex": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].topics[2]",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "besu": null,
+    "erigon": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "reth": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "nimbusel": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "nethermind": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "ethrex": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].data",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "besu": null,
+    "erigon": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "reth": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "nimbusel": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "nethermind": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "ethrex": "0x000000000000000000000000000000000000000000000000002b46d8937ed000"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].blockNumber",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x54ad",
+    "besu": null,
+    "erigon": "0x54ad",
+    "reth": "0x54ad",
+    "nimbusel": "0x54ad",
+    "nethermind": "0x54ad",
+    "ethrex": "0x54ad"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].transactionHash",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "besu": null,
+    "erigon": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "reth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nimbusel": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nethermind": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "ethrex": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].transactionIndex",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x24",
+    "besu": null,
+    "erigon": "0x24",
+    "reth": "0x24",
+    "nimbusel": "0x24",
+    "nethermind": "0x24",
+    "ethrex": "0x24"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].blockHash",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "besu": null,
+    "erigon": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "reth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nimbusel": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nethermind": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "ethrex": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].blockTimestamp",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x6b23cb9c",
+    "besu": null,
+    "erigon": "0x6b23cb9c",
+    "reth": "0x6b23cb9c",
+    "nimbusel": "0x6b23cb9c",
+    "nethermind": "0x6b23cb9c",
+    "ethrex": "0x6b23cb9c"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].logIndex",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0xd",
+    "besu": null,
+    "erigon": "0xd",
+    "reth": "0xd",
+    "nimbusel": "0xd",
+    "nethermind": "0xd",
+    "ethrex": "0xd"
+   }
+  },
+  {
+   "field": "frameReceipts[5].logs[1].removed",
+   "kind": "missing in some",
+   "values": {
+    "geth": "false",
+    "besu": null,
+    "erigon": "false",
+    "reth": "false",
+    "nimbusel": "false",
+    "nethermind": "false",
+    "ethrex": "false"
+   }
+  },
+  {
+   "field": "from",
+   "kind": "same",
+   "values": {
+    "geth": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "besu": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "erigon": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "reth": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nimbusel": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nethermind": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "ethrex": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9"
+   }
+  },
+  {
+   "field": "gasUsed",
+   "kind": "same",
+   "values": {
+    "geth": "0x104444",
+    "besu": "0x104444",
+    "erigon": "0x104444",
+    "reth": "0x104444",
+    "nimbusel": "0x104444",
+    "nethermind": "0x104444",
+    "ethrex": "0x104444"
+   }
+  },
+  {
+   "field": "logs[0].address",
+   "kind": "same",
+   "values": {
+    "geth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "besu": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "erigon": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "reth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nimbusel": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nethermind": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "ethrex": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3"
+   }
+  },
+  {
+   "field": "logs[0].topics[0]",
+   "kind": "same",
+   "values": {
+    "geth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "besu": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "erigon": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "reth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nimbusel": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nethermind": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "ethrex": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+   }
+  },
+  {
+   "field": "logs[0].topics[1]",
+   "kind": "same",
+   "values": {
+    "geth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "besu": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "erigon": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "reth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nimbusel": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nethermind": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "ethrex": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9"
+   }
+  },
+  {
+   "field": "logs[0].topics[2]",
+   "kind": "same",
+   "values": {
+    "geth": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "besu": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "erigon": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "reth": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "nimbusel": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "nethermind": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b",
+    "ethrex": "0x000000000000000000000000f8710b956d4f10e009d175a1213e49cc80af9a4b"
+   }
+  },
+  {
+   "field": "logs[0].data",
+   "kind": "same",
+   "values": {
+    "geth": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "besu": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "erigon": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "reth": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "nimbusel": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "nethermind": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000",
+    "ethrex": "0x0000000000000000000000000000000000000000000000056b9c1754cf913000"
+   }
+  },
+  {
+   "field": "logs[0].blockNumber",
+   "kind": "same",
+   "values": {
+    "geth": "0x54ad",
+    "besu": "0x54ad",
+    "erigon": "0x54ad",
+    "reth": "0x54ad",
+    "nimbusel": "0x54ad",
+    "nethermind": "0x54ad",
+    "ethrex": "0x54ad"
+   }
+  },
+  {
+   "field": "logs[0].transactionHash",
+   "kind": "same",
+   "values": {
+    "geth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "besu": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "erigon": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "reth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nimbusel": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nethermind": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "ethrex": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8"
+   }
+  },
+  {
+   "field": "logs[0].transactionIndex",
+   "kind": "same",
+   "values": {
+    "geth": "0x24",
+    "besu": "0x24",
+    "erigon": "0x24",
+    "reth": "0x24",
+    "nimbusel": "0x24",
+    "nethermind": "0x24",
+    "ethrex": "0x24"
+   }
+  },
+  {
+   "field": "logs[0].blockHash",
+   "kind": "same",
+   "values": {
+    "geth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "besu": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "erigon": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "reth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nimbusel": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nethermind": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "ethrex": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303"
+   }
+  },
+  {
+   "field": "logs[0].blockTimestamp",
+   "kind": "same",
+   "values": {
+    "geth": "0x6b23cb9c",
+    "besu": "0x6b23cb9c",
+    "erigon": "0x6b23cb9c",
+    "reth": "0x6b23cb9c",
+    "nimbusel": "0x6b23cb9c",
+    "nethermind": "0x6b23cb9c",
+    "ethrex": "0x6b23cb9c"
+   }
+  },
+  {
+   "field": "logs[0].logIndex",
+   "kind": "same",
+   "values": {
+    "geth": "0xc",
+    "besu": "0xc",
+    "erigon": "0xc",
+    "reth": "0xc",
+    "nimbusel": "0xc",
+    "nethermind": "0xc",
+    "ethrex": "0xc"
+   }
+  },
+  {
+   "field": "logs[0].removed",
+   "kind": "same",
+   "values": {
+    "geth": "false",
+    "besu": "false",
+    "erigon": "false",
+    "reth": "false",
+    "nimbusel": "false",
+    "nethermind": "false",
+    "ethrex": "false"
+   }
+  },
+  {
+   "field": "logs[1].address",
+   "kind": "same",
+   "values": {
+    "geth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "besu": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "erigon": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "reth": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nimbusel": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "nethermind": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3",
+    "ethrex": "0x231d235f487c368d2492f9d461aa6f44e9da1bf3"
+   }
+  },
+  {
+   "field": "logs[1].topics[0]",
+   "kind": "same",
+   "values": {
+    "geth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "besu": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "erigon": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "reth": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nimbusel": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "nethermind": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+    "ethrex": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+   }
+  },
+  {
+   "field": "logs[1].topics[1]",
+   "kind": "same",
+   "values": {
+    "geth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "besu": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "erigon": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "reth": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nimbusel": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nethermind": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "ethrex": "0x000000000000000000000000b3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9"
+   }
+  },
+  {
+   "field": "logs[1].topics[2]",
+   "kind": "same",
+   "values": {
+    "geth": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "besu": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "erigon": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "reth": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "nimbusel": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "nethermind": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b",
+    "ethrex": "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b"
+   }
+  },
+  {
+   "field": "logs[1].data",
+   "kind": "same",
+   "values": {
+    "geth": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "besu": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "erigon": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "reth": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "nimbusel": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "nethermind": "0x000000000000000000000000000000000000000000000000002b46d8937ed000",
+    "ethrex": "0x000000000000000000000000000000000000000000000000002b46d8937ed000"
+   }
+  },
+  {
+   "field": "logs[1].blockNumber",
+   "kind": "same",
+   "values": {
+    "geth": "0x54ad",
+    "besu": "0x54ad",
+    "erigon": "0x54ad",
+    "reth": "0x54ad",
+    "nimbusel": "0x54ad",
+    "nethermind": "0x54ad",
+    "ethrex": "0x54ad"
+   }
+  },
+  {
+   "field": "logs[1].transactionHash",
+   "kind": "same",
+   "values": {
+    "geth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "besu": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "erigon": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "reth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nimbusel": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nethermind": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "ethrex": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8"
+   }
+  },
+  {
+   "field": "logs[1].transactionIndex",
+   "kind": "same",
+   "values": {
+    "geth": "0x24",
+    "besu": "0x24",
+    "erigon": "0x24",
+    "reth": "0x24",
+    "nimbusel": "0x24",
+    "nethermind": "0x24",
+    "ethrex": "0x24"
+   }
+  },
+  {
+   "field": "logs[1].blockHash",
+   "kind": "same",
+   "values": {
+    "geth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "besu": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "erigon": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "reth": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nimbusel": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "nethermind": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303",
+    "ethrex": "0xe41b0455e2f4813bcfe7cb3a3d626b0241ba8ac5763cd173e07c0ab8c229a303"
+   }
+  },
+  {
+   "field": "logs[1].blockTimestamp",
+   "kind": "same",
+   "values": {
+    "geth": "0x6b23cb9c",
+    "besu": "0x6b23cb9c",
+    "erigon": "0x6b23cb9c",
+    "reth": "0x6b23cb9c",
+    "nimbusel": "0x6b23cb9c",
+    "nethermind": "0x6b23cb9c",
+    "ethrex": "0x6b23cb9c"
+   }
+  },
+  {
+   "field": "logs[1].logIndex",
+   "kind": "same",
+   "values": {
+    "geth": "0xd",
+    "besu": "0xd",
+    "erigon": "0xd",
+    "reth": "0xd",
+    "nimbusel": "0xd",
+    "nethermind": "0xd",
+    "ethrex": "0xd"
+   }
+  },
+  {
+   "field": "logs[1].removed",
+   "kind": "same",
+   "values": {
+    "geth": "false",
+    "besu": "false",
+    "erigon": "false",
+    "reth": "false",
+    "nimbusel": "false",
+    "nethermind": "false",
+    "ethrex": "false"
+   }
+  },
+  {
+   "field": "logsBloom",
+   "kind": "same",
+   "values": {
+    "geth": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000",
+    "besu": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000",
+    "erigon": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000",
+    "reth": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000",
+    "nimbusel": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000",
+    "nethermind": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000",
+    "ethrex": "0x00000000000000000000000000000000000000000000012000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000010000010000000000000000000000000000000000800000080000000000000010000000000000000000008000000000000000000100000000000000000000000000000000000000000000000000000000000000000800000000000000000000000004000000000002000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "field": "payer",
+   "kind": "missing in some",
+   "values": {
+    "geth": "0x912e15fdfdfbe4fa63c231d315d84489d57cab69",
+    "besu": null,
+    "erigon": "0x912e15fdfdfbe4fa63c231d315d84489d57cab69",
+    "reth": "0x912e15fdfdfbe4fa63c231d315d84489d57cab69",
+    "nimbusel": "0x912e15fdfdfbe4fa63c231d315d84489d57cab69",
+    "nethermind": "0x912e15fdfdfbe4fa63c231d315d84489d57cab69",
+    "ethrex": "0x912e15fdfdfbe4fa63c231d315d84489d57cab69"
+   }
+  },
+  {
+   "field": "status",
+   "kind": "same",
+   "values": {
+    "geth": "0x1",
+    "besu": "0x1",
+    "erigon": "0x1",
+    "reth": "0x1",
+    "nimbusel": "0x1",
+    "nethermind": "0x1",
+    "ethrex": "0x1"
+   }
+  },
+  {
+   "field": "to",
+   "kind": "differs",
+   "values": {
+    "geth": "null",
+    "besu": "null",
+    "erigon": "null",
+    "reth": "0xb3ee9ba9a8f7a724ee0fbd8120af6df0f4093ed9",
+    "nimbusel": "null",
+    "nethermind": "null",
+    "ethrex": "null"
+   }
+  },
+  {
+   "field": "transactionHash",
+   "kind": "same",
+   "values": {
+    "geth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "besu": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "erigon": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "reth": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nimbusel": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "nethermind": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+    "ethrex": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8"
+   }
+  },
+  {
+   "field": "transactionIndex",
+   "kind": "same",
+   "values": {
+    "geth": "0x24",
+    "besu": "0x24",
+    "erigon": "0x24",
+    "reth": "0x24",
+    "nimbusel": "0x24",
+    "nethermind": "0x24",
+    "ethrex": "0x24"
+   }
+  },
+  {
+   "field": "type",
+   "kind": "same",
+   "values": {
+    "geth": "0x6",
+    "besu": "0x6",
+    "erigon": "0x6",
+    "reth": "0x6",
+    "nimbusel": "0x6",
+    "nethermind": "0x6",
+    "ethrex": "0x6"
+   }
+  },
+  {
+   "field": "blobGasUsed",
+   "kind": "missing in some",
+   "values": {
+    "geth": null,
+    "besu": "0x0",
+    "erigon": null,
+    "reth": "0x0",
+    "nimbusel": null,
+    "nethermind": null,
+    "ethrex": null
+   }
+  },
+  {
+   "field": "blobGasPrice",
+   "kind": "missing in some",
+   "values": {
+    "geth": null,
+    "besu": "0x1",
+    "erigon": null,
+    "reth": "0x1",
+    "nimbusel": null,
+    "nethermind": null,
+    "ethrex": null
+   }
+  }
+ ]
+}
