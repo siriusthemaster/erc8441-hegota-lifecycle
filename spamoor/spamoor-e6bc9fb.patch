@@ -219,6 +219,286 @@ index 0000000..c069d75
 +	jump
 +done:
 +	stop
+diff --git a/cmd/pqsab/account_and.geas b/cmd/pqsab/account_and.geas
+new file mode 100644
+index 0000000..0c2e6d4
+--- /dev/null
++++ b/cmd/pqsab/account_and.geas
+@@ -0,0 +1,139 @@
++;;; PQSAB account, small MODE_AND build (row C-047). NOT reviewed, devnet only.
++;;;
++;;; One program per mode. key_id and ec_addr are inlined as PUSH operands that
++;;; the constructor (account_small.go) overwrites from the last 53 bytes of the init code,
++;;; which keep the layout of the 226 byte build: key_id (32) || mode (1) || ec_addr (20).
++;;; The runtime code has no appended immutables. The operands below are placeholders.
++;;;
++;;; Behaviour as account.geas with the mode fixed to MODE_AND (both claims always checked).
++;;; Instructions the assembler does not know are emitted with #bytes:
++;;;   0xaa APPROVE  0xb0 TXPARAM  0xb3 FRAMEPARAM  0xb4 HASCLAIM
++
++	caller
++	push 0xaa
++	eq
++	push @entry
++	jumpi
++	caller
++	address
++	eq
++	push @exec
++	jumpi
++	stop
++
++entry:
++	;; mode = FRAMEPARAM(TXPARAM(CURRENT_FRAME_INDEX), MODE)
++	push 0x02
++	push 0x0a
++	#bytes 0xb0
++	#bytes 0xb3
++	push 1                  ; VERIFY
++	eq
++	push @verify
++	jumpi
++	stop
++
++
++verify:
++	;; frame.data is verifier || claim_key, 52 bytes
++	calldatasize
++	push 52
++	eq
++	iszero
++	push @fail
++	jumpi
++	push 52
++	push 0
++	push 0
++	calldatacopy            ; mem[0:52] = frame.data
++	push 52
++	push 0
++	keccak256
++	push32 0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee              ; key_id, set by the constructor
++	eq
++	iszero
++	push @fail
++	jumpi
++
++	;; HASCLAIM(verifier, claim_key, sig_hash), operands listed from the top of the stack
++	push 0x08               ; TXPARAM_SIG_HASH
++	#bytes 0xb0
++	push 20
++	calldataload            ; claim_key
++	push 0
++	calldataload
++	push 96
++	shr                     ; verifier
++	#bytes 0xb4
++	iszero
++	push @fail
++	jumpi
++
++	;; MODE_AND: the secp256k1 claim of the one-time key as well
++	push 0x08
++	#bytes 0xb0
++	push20 0xdddddddddddddddddddddddddddddddddddddddd              ; ec_addr, set by the constructor
++	push 0x81a1             ; SECP256K1_VERIFIER
++	#bytes 0xb4
++	iszero
++	push @fail
++	jumpi
++
++approve:
++	;; APPROVE(offset, length, scope) with the scope the frame allows
++	push 0x06               ; FRAMEPARAM_ALLOWED_SCOPE
++	push 0x0a
++	#bytes 0xb0
++	#bytes 0xb3
++	push 0
++	push 0
++	#bytes 0xaa
++
++fail:
++	push 0
++	push 0
++	revert
++
++exec:
++	push 0                  ; p, offset of the next entry
++loop:
++	dup1
++	calldatasize
++	gt
++	iszero
++	push @done
++	jumpi
++	dup1
++	push 52
++	add
++	calldataload            ; length
++	dup1
++	dup3
++	push 84
++	add
++	push 0
++	calldatacopy            ; mem[0:length] = data
++	push 0                  ; out size
++	push 0                  ; out offset
++	dup3                    ; in size
++	push 0                  ; in offset
++	dup6
++	push 20
++	add
++	calldataload            ; value
++	dup7
++	calldataload
++	push 96
++	shr                     ; target
++	gas
++	call
++	iszero
++	push @fail
++	jumpi
++	add
++	push 84
++	add                     ; p += 84 + length
++	push @loop
++	jump
++done:
++	stop
+diff --git a/cmd/pqsab/account_pq.geas b/cmd/pqsab/account_pq.geas
+new file mode 100644
+index 0000000..97547fa
+--- /dev/null
++++ b/cmd/pqsab/account_pq.geas
+@@ -0,0 +1,129 @@
++;;; PQSAB account, small MODE_PQ build (row C-047). NOT reviewed, devnet only.
++;;;
++;;; One program per mode. key_id is inlined as PUSH operands that
++;;; the constructor (account_small.go) overwrites from the last 53 bytes of the init code,
++;;; which keep the layout of the 226 byte build: key_id (32) || mode (1) || ec_addr (20).
++;;; The runtime code has no appended immutables. The operands below are placeholders.
++;;;
++;;; Behaviour as account.geas with the mode fixed to MODE_PQ (no secp256k1 claim).
++;;; Instructions the assembler does not know are emitted with #bytes:
++;;;   0xaa APPROVE  0xb0 TXPARAM  0xb3 FRAMEPARAM  0xb4 HASCLAIM
++
++	caller
++	push 0xaa
++	eq
++	push @entry
++	jumpi
++	caller
++	address
++	eq
++	push @exec
++	jumpi
++	stop
++
++entry:
++	;; mode = FRAMEPARAM(TXPARAM(CURRENT_FRAME_INDEX), MODE)
++	push 0x02
++	push 0x0a
++	#bytes 0xb0
++	#bytes 0xb3
++	push 1                  ; VERIFY
++	eq
++	push @verify
++	jumpi
++	stop
++
++
++verify:
++	;; frame.data is verifier || claim_key, 52 bytes
++	calldatasize
++	push 52
++	eq
++	iszero
++	push @fail
++	jumpi
++	push 52
++	push 0
++	push 0
++	calldatacopy            ; mem[0:52] = frame.data
++	push 52
++	push 0
++	keccak256
++	push32 0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee              ; key_id, set by the constructor
++	eq
++	iszero
++	push @fail
++	jumpi
++
++	;; HASCLAIM(verifier, claim_key, sig_hash), operands listed from the top of the stack
++	push 0x08               ; TXPARAM_SIG_HASH
++	#bytes 0xb0
++	push 20
++	calldataload            ; claim_key
++	push 0
++	calldataload
++	push 96
++	shr                     ; verifier
++	#bytes 0xb4
++	iszero
++	push @fail
++	jumpi
++
++approve:
++	;; APPROVE(offset, length, scope) with the scope the frame allows
++	push 0x06               ; FRAMEPARAM_ALLOWED_SCOPE
++	push 0x0a
++	#bytes 0xb0
++	#bytes 0xb3
++	push 0
++	push 0
++	#bytes 0xaa
++
++fail:
++	push 0
++	push 0
++	revert
++
++exec:
++	push 0                  ; p, offset of the next entry
++loop:
++	dup1
++	calldatasize
++	gt
++	iszero
++	push @done
++	jumpi
++	dup1
++	push 52
++	add
++	calldataload            ; length
++	dup1
++	dup3
++	push 84
++	add
++	push 0
++	calldatacopy            ; mem[0:length] = data
++	push 0                  ; out size
++	push 0                  ; out offset
++	dup3                    ; in size
++	push 0                  ; in offset
++	dup6
++	push 20
++	add
++	calldataload            ; value
++	dup7
++	calldataload
++	push 96
++	shr                     ; target
++	gas
++	call
++	iszero
++	push @fail
++	jumpi
++	add
++	push 84
++	add                     ; p += 84 + length
++	push @loop
++	jump
++done:
++	stop
 diff --git a/cmd/pqsab/c002.go b/cmd/pqsab/c002.go
 new file mode 100644
 index 0000000..ba3a117
@@ -2963,12 +3243,335 @@ index 0000000..9720401
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c047.go b/cmd/pqsab/c047.go
+new file mode 100644
+index 0000000..4b6269c
+--- /dev/null
++++ b/cmd/pqsab/c047.go
+@@ -0,0 +1,262 @@
++// Small account builds for the 206 octet limit of a token-only output (row C-047, from the
++// B-022 analysis): one program per mode, key_id (and in MODE_AND ec_addr) inlined as PUSH
++// operands that the constructor patches from the end of the init code. The init code keeps
++// the layout prefix || key_id || mode || ec_addr, so the CREATE2 address is derived as for
++// the 226 byte build, with one ACCOUNT_INITCODE_PREFIX per mode.
++//
++//	pqsab initcode-small   print sizes and hashes of both small builds (local, no network)
++//	pqsab run13            devnet check: self-paid and sponsored first spends of both builds
++package main
++
++import (
++	"bytes"
++	_ "embed"
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/common/hexutil"
++	"github.com/ethereum/go-ethereum/crypto"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++//go:embed account_pq.geas
++var accountPQSource string
++
++//go:embed account_and.geas
++var accountANDSource string
++
++var (
++	keyIDMarker  = bytes.Repeat([]byte{0xee}, 32)
++	ecAddrMarker = bytes.Repeat([]byte{0xdd}, 20)
++)
++
++type smallBuild struct {
++	Mode     byte
++	Template []byte // runtime code with placeholder operands
++	Prefix   []byte // constructor || template
++	OffKeyID int    // offset of the key_id operand in the runtime code
++	OffEC    int    // offset of the ec_addr operand, -1 in MODE_PQ
++}
++
++func markerAt(code, marker []byte, name string) int {
++	i := bytes.Index(code, marker)
++	if i < 0 || bytes.Index(code[i+1:], marker) >= 0 {
++		fatal("small build: %s placeholder not found exactly once", name)
++	}
++
++	return i
++}
++
++// newSmallBuild compiles the program of one mode and a constructor that copies it to
++// memory, writes key_id (and ec_addr) from the end of the init code over the placeholders
++// and returns it.
++func newSmallBuild(mode byte) *smallBuild {
++	b := &smallBuild{Mode: mode, OffEC: -1}
++
++	if mode == modePQ {
++		b.Template = compile("account_pq", accountPQSource)
++	} else {
++		b.Template = compile("account_and", accountANDSource)
++		b.OffEC = markerAt(b.Template, ecAddrMarker, "ec_addr")
++	}
++
++	b.OffKeyID = markerAt(b.Template, keyIDMarker, "key_id")
++
++	ec := ""
++	if b.OffEC >= 0 {
++		ec = fmt.Sprintf(`
++	push 20
++	push 20
++	codesize
++	sub
++	push %d
++	codecopy                ; ec_addr = last 20 bytes`, b.OffEC)
++	}
++
++	ctor := fmt.Sprintf(`
++	push %d
++	dup1
++	push @.start
++	push 0
++	codecopy                ; mem[0:N] = runtime template
++	push 32
++	push 53
++	codesize
++	sub
++	push %d
++	codecopy                ; key_id = bytes [size-53, size-21) of the init code%s
++	push 0
++	return
++
++	.start:
++`, len(b.Template), b.OffKeyID, ec)
++
++	b.Prefix = append(compile("constructor_small", ctor), b.Template...)
++
++	return b
++}
++
++// runtime returns the code the constructor leaves at the account for these immutables.
++func (b *smallBuild) runtime(keyID common.Hash, ecAddr common.Address) []byte {
++	code := append([]byte{}, b.Template...)
++	copy(code[b.OffKeyID:], keyID[:])
++
++	if b.OffEC >= 0 {
++		copy(code[b.OffEC:], ecAddr[:])
++	}
++
++	return code
++}
++
++// newSmallOutput is newOutput with the small build of mode.
++func newSmallOutput(name, secretsDir string, b *smallBuild, ecAddr common.Address) *output {
++	o := newOutput(name, secretsDir)
++	o.Mode = b.Mode
++
++	immutables := make([]byte, 0, immutableBytes)
++	immutables = append(immutables, o.KeyID[:]...)
++	immutables = append(immutables, o.Mode)
++	immutables = append(immutables, ecAddr.Bytes()...)
++
++	o.Initcode = append(append([]byte{}, b.Prefix...), immutables...)
++	o.Runtime = b.runtime(o.KeyID, ecAddr)
++	o.Address = crypto.CreateAddress2(factory, o.Salt, crypto.Keccak256(o.Initcode))
++
++	return o
++}
++
++func smallSummary(b *smallBuild) map[string]any {
++	stateEmpty := (len(b.Template) + txtypes.StateBytesPerNewAccount) * txtypes.CostPerStateByte
++
++	return map[string]any{
++		"mode":                        b.Mode,
++		"runtimeBytes":                len(b.Template),
++		"initcodePrefixBytes":         len(b.Prefix),
++		"initcodeBytes":               len(b.Prefix) + immutableBytes,
++		"accountInitcodePrefix":       hexutil.Encode(b.Prefix),
++		"accountInitcodePrefixKeccak": crypto.Keccak256Hash(b.Prefix).Hex(),
++		"keyIdOperandOffset":          b.OffKeyID,
++		"ecAddrOperandOffset":         b.OffEC,
++		"codeStateGas":                len(b.Template) * txtypes.CostPerStateByte,
++		"codeAndAccountStateGas":      stateEmpty,
++		"fitsMaxVerifyStateGasEmpty":  stateEmpty <= capStateGas,
++	}
++}
++
++func cmdInitcodeSmall() {
++	_, runtime226 := initcodePrefix()
++	body, _ := json.MarshalIndent(map[string]any{
++		"reference226":               map[string]any{"programBytes": len(runtime226), "runtimeBytes": len(runtime226) + immutableBytes},
++		"pq":                         smallSummary(newSmallBuild(modePQ)),
++		"and":                        smallSummary(newSmallBuild(modeAND)),
++		"maxRuntimeBytesEmptyOutput": capStateGas/txtypes.CostPerStateByte - txtypes.StateBytesPerNewAccount,
++	}, "", "  ")
++	fmt.Println(string(body))
++}
++
++// cmdRun13 sends one self-paid first spend (output funded with ETH) and one sponsored first
++// spend of an output that holds nothing (the state gas of a token-only output) per build.
++func cmdRun13() {
++	r := newRunner("-pqsab-small")
++
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 50_000_000_000_000_000))
++	if have, need := balanceOf(r.funder), new(big.Int).Mul(fund, big.NewInt(3)); have.Cmp(need) < 0 {
++		fatal("funder %s holds %s wei, needs %s", r.funder.Hex(), have, need)
++	}
++
++	paymaster := common.HexToAddress(env("PAYMASTER", "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69"))
++	if !r.paymasterOf(paymaster) {
++		fatal("paymaster %s has no code or another owner", paymaster.Hex())
++	}
++
++	pmStart := balanceOf(paymaster)
++	funderStart := balanceOf(r.funder)
++	r.rep.Outputs["paymaster"] = paymaster.Hex()
++	r.info("funder holds %s wei at the start; paymaster %s holds %s wei", funderStart, paymaster.Hex(), pmStart)
++
++	builds := map[byte]*smallBuild{modePQ: newSmallBuild(modePQ), modeAND: newSmallBuild(modeAND)}
++	for _, b := range []*smallBuild{builds[modePQ], builds[modeAND]} {
++		r.info("small build mode %d: runtime %d bytes, init code prefix %d bytes, keccak256(prefix) %s",
++			b.Mode, len(b.Template), len(b.Prefix), crypto.Keccak256Hash(b.Prefix).Hex())
++	}
++
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++
++	for _, c := range []struct {
++		name      string
++		mode      byte
++		sponsored bool
++	}{
++		{"small-pq-self", modePQ, false},
++		{"small-and-self", modeAND, false},
++		{"small-pq-sponsored-empty", modePQ, true},
++		{"small-and-sponsored-empty", modeAND, true},
++	} {
++		b := builds[c.mode]
++		codeState := uint64(len(b.Template)) * txtypes.CostPerStateByte
++
++		opt := spendOpts{
++			deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState,
++			verifyGas: envUint("VERIFY_GAS", 6_000), payGas: envUint("PAY_GAS", 30_000), sink: r.funder,
++		}
++
++		var ecAddr common.Address
++
++		if c.mode == modeAND {
++			ecKey, err := crypto.GenerateKey()
++			if err != nil {
++				fatal("key: %v", err)
++			}
++
++			opt.ecKey = ecKey
++			ecAddr = crypto.PubkeyToAddress(ecKey.PublicKey)
++		}
++
++		o := newSmallOutput(c.name, r.secrets, b, ecAddr)
++		r.rep.Outputs[c.name] = o.Address.Hex()
++
++		if c.sponsored {
++			opt.paymaster = &paymaster
++			opt.deployState = codeState + accountState
++		} else {
++			r.transfer(c.name, "fund-output", o.Address, fund)
++		}
++
++		tx, kinds := r.spend(o, opt)
++		row := r.sendFrameTx(c.name, "first-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: first spend %v included with all frame statuses 1 (prefix execution limit %d, prefix state limit %d)", c.name, kinds, row.PrefixExec, row.PrefixSt)
++
++		if !row.Included {
++			r.info("%s: send answer: %.400s", c.name, row.SendAnswer)
++
++			continue
++		}
++
++		if !row.framesOK() {
++			continue
++		}
++
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: code at the output equals the expected runtime code (%d bytes)", c.name, len(o.Runtime))
++		r.check(uint64(*row.frame("deploy").UsedState) == opt.deployState, "%s: deploy frame state gas %d, expected %d", c.name, *row.frame("deploy").UsedState, opt.deployState)
++		r.check(row.PrefixSt <= capStateGas, "%s: prefix state limit %d within MAX_VERIFY_STATE_GAS %d", c.name, row.PrefixSt, capStateGas)
++		r.info("%s: gas %d, calldata floor %d, prefix execution used %d, deploy frame execution %d, receipt form %s",
++			c.name, row.GasUsed, row.Floor, row.PrefixUsed, *row.frame("deploy").UsedExec, row.ReceiptForm)
++
++		if c.sponsored {
++			r.check(common.HexToAddress(receiptPayer(row.Hash, r.dir)) == paymaster, "%s: receipt payer is the paymaster", c.name)
++		}
++	}
++
++	if took := new(big.Int).Sub(pmStart, balanceOf(paymaster)); took.Sign() > 0 {
++		r.transfer("paymaster", "top-up", paymaster, took)
++	}
++
++	r.check(balanceOf(paymaster).Cmp(pmStart) >= 0, "paymaster holds %s wei at the end, at least the %s wei of the start", balanceOf(paymaster), pmStart)
++	r.info("funder holds %s wei at the end (%s wei less than at the start)", balanceOf(r.funder), new(big.Int).Sub(funderStart, balanceOf(r.funder)))
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
+diff --git a/cmd/pqsab/c047_test.go b/cmd/pqsab/c047_test.go
+new file mode 100644
+index 0000000..0def45f
+--- /dev/null
++++ b/cmd/pqsab/c047_test.go
+@@ -0,0 +1,49 @@
++package main
++
++import (
++	"bytes"
++	"testing"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/core/vm/runtime"
++	"github.com/ethereum/go-ethereum/crypto"
++)
++
++// TestSmallBuildConstructor runs the constructor of both small builds in a local EVM (it
++// uses standard opcodes only) and checks that the deployed code is the template with the
++// key_id (and ec_addr) operands written from the end of the init code. The runtime code
++// itself uses EIP-8141 opcodes and is only exercised on the devnet (run13).
++func TestSmallBuildConstructor(t *testing.T) {
++	keyID := crypto.Keccak256Hash([]byte("key"))
++	ecAddr := common.HexToAddress("0x00112233445566778899aabbccddeeff00112233")
++
++	for _, mode := range []byte{modePQ, modeAND} {
++		b := newSmallBuild(mode)
++		if len(b.Template) >= 206 {
++			t.Errorf("mode %d: runtime %d bytes, not under 206", mode, len(b.Template))
++		}
++
++		imm := append(append(append([]byte{}, keyID[:]...), mode), ecAddr[:]...)
++		if mode == modePQ {
++			imm = append(append(append([]byte{}, keyID[:]...), mode), make([]byte, 20)...)
++		}
++
++		code, _, _, err := runtime.Create(append(append([]byte{}, b.Prefix...), imm...), nil)
++		if err != nil {
++			t.Fatalf("mode %d: create: %v", mode, err)
++		}
++
++		want := b.runtime(keyID, ecAddr)
++		if !bytes.Equal(code, want) {
++			t.Fatalf("mode %d: deployed code differs from the patched template\n got %x\nwant %x", mode, code, want)
++		}
++
++		if bytes.Contains(code, keyIDMarker) || bytes.Contains(code, ecAddrMarker) {
++			t.Fatalf("mode %d: placeholder left in the deployed code", mode)
++		}
++
++		if !bytes.Contains(code, keyID[:]) || (mode == modeAND && !bytes.Contains(code, ecAddr[:])) {
++			t.Fatalf("mode %d: immutables missing in the deployed code", mode)
++		}
++	}
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..8f2355f
+index 0000000..ad57f1e
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1056 @@
+@@ -0,0 +1,1060 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -4019,10 +4622,14 @@ index 0000000..8f2355f
 +		cmdRun11()
 +	case len(os.Args) == 2 && os.Args[1] == "run12":
 +		cmdRun12()
++	case len(os.Args) == 2 && os.Args[1] == "initcode-small":
++		cmdInitcodeSmall()
++	case len(os.Args) == 2 && os.Args[1] == "run13":
++		cmdRun13()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | run12 | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | run12 | run13 | initcode-small | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex

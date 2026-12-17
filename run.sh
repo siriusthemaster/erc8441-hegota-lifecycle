@@ -19,6 +19,10 @@
 #                                  three repeats, write runs/<id>-pqsab-pq-chain/
 #   ./run.sh pqsab-repeat          repeats of the bootstrap cases that had fewer than three outputs (M1, MODE_AND,
 #                                  the three sponsored cases, M6 with an empty output), write runs/<id>-pqsab-repeat/
+#   ./run.sh pqsab-small-sizes     print sizes and hashes of the small account builds (one program per mode, under 206
+#                                  octets), local only: no key, no network
+#   ./run.sh pqsab-small           devnet check of the small builds: self-paid and sponsored (output held nothing) first
+#                                  spends per mode, write runs/<id>-pqsab-small/
 #   ./run.sh pqsab-sponsor-reimburse   draft test case 3: sponsored first spend of a token-only output, sponsor reimbursed
 #                                      in the user_op or by a post_op frame, then a paymaster withdrawal request (needs Foundry),
 #                                      write runs/<id>-pqsab-sponsor-reimburse/
@@ -55,6 +59,8 @@ case "${1:-run}" in
   pqsab-b3) ./scripts/build-spamoor.sh; ./bin/pqsab run8; exit $? ;;
   pqsab-pq-chain) ./scripts/build-spamoor.sh; ./bin/pqsab run9; exit $? ;;
   pqsab-repeat) ./scripts/build-spamoor.sh; ./bin/pqsab run12; exit $? ;;
+  pqsab-small-sizes) ./scripts/build-spamoor.sh; ./bin/pqsab initcode-small; exit $? ;;
+  pqsab-small) ./scripts/build-spamoor.sh; ./bin/pqsab run13; exit $? ;;
   pqsab-sponsor-reimburse) forge build --root sponsor --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run7; exit $? ;;
   pqsab-withdraw) ./scripts/build-spamoor.sh; ./bin/pqsab withdraw; exit $? ;;
   vouch-frames) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run6; exit $? ;;
@@ -70,7 +76,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,35p' "$0"; exit 2 ;;
+  *) sed -n '2,39p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

@@ -35,6 +35,8 @@ Layouts sent:
 ./run.sh pqsab-b3              # B2 payment plus the ERC-5564 announcement in the same batch (B3), writes runs/<id>-pqsab-b3/
 ./run.sh pqsab-pq-chain        # ECDSA free chain: a PQ account paid by a PQ account pays an output (B2), writes runs/<id>-pqsab-pq-chain/
 ./run.sh pqsab-repeat          # repeats of the cases with fewer than three outputs, writes runs/<id>-pqsab-repeat/
+./run.sh pqsab-small-sizes     # sizes of the small account builds (local, no key, no network)
+./run.sh pqsab-small           # devnet check of the small builds, writes runs/<id>-pqsab-small/
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-verify-default  # EIP-8151 TSTORE vouch read from DEFAULT frames and a VERIFY (pay) frame, writes runs/<id>-vouch-verify-default/
@@ -62,6 +64,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T130428Z-vouch-verify-default` | `VERIFY_ONLY=1 VERIFY_WAIT_S=180 ./run.sh vouch-verify-default` (17 Dec) | 13:04:28 | 22067 to 22123 | 8 PASS, 0 FAIL; VERIFY sends not included |
 | `runs/20261217T132016Z-warm-split` | `./run.sh warm-split` (17 Dec) | 13:20:16 | 22146 to 22161 | 33 PASS, 0 FAIL |
 | `runs/20261217T133032Z-pqsab-repeat` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-repeat` (17 Dec) | 13:30:32 | 22198 to 22263 | 45 PASS, 0 FAIL |
+| `runs/20261217T134740Z-pqsab-small` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-small` (17 Dec) | 13:47:40 | 22282 to 22300 | 19 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -441,3 +444,32 @@ Reading (devnet): every case of the bootstrap table now has three outputs, and t
 Not repeated: the `MODE_AND` send without the secp256k1 proof (a negative case; a send that is never included can stay in a mempool) and the prefix limits of section 6 (two runs already, and the three rejected sends strand their outputs' ETH).
 
 Limits: the 226 byte measurement build only; one network; repeats one day apart; whether the paymaster is classified as canonical is still not shown.
+
+## 19. Small account builds under the 206 octet limit (local build and devnet check, 17 December 2026)
+
+A token-only output has no account, so its `deploy` frame pays `1,530 x (L + 120)` state gas and `L` must be at most 206 octets to stay within `MAX_VERIFY_STATE_GAS` (500,000). The 226 byte build is 20 over. Following options 2 and 3 of the B-022 analysis, `cmd/pqsab/account_pq.geas` and `cmd/pqsab/account_and.geas` are one program per mode, with `key_id` (and in `MODE_AND` `ec_addr`) as `PUSH32` / `PUSH20` operands. The constructor (`cmd/pqsab/c047.go`) copies the program and writes those operands from the last 53 bytes of the init code, which keep the layout `key_id || mode || ec_addr`, so the address is derived as before with one `ACCOUNT_INITCODE_PREFIX` per mode. The runtime has no appended immutables. Behaviour is that of `account.geas` with the mode fixed: the PQ build never checks a secp256k1 claim, the AND build always checks both.
+
+Build (local, `./run.sh pqsab-small-sizes`, geas v0.3.3 through the spamoor patch):
+
+| build | runtime octets | init code prefix | init code | keccak256(prefix) | `deploy` state, `A` held ETH | `deploy` state, `A` held nothing |
+|---|---:|---:|---:|---|---:|---:|
+| 226 build (both modes) | 226 | 184 | 237 | `0xc0037922...` | 345,780 | 529,380 (over the cap) |
+| small `MODE_PQ` | 165 | 183 | 236 | `0x47c709d02e0cb5a813ae1083f24fc88115e74f190be441186ad7cfeeb44225d2` | 252,450 | 436,050 |
+| small `MODE_AND` | 197 | 224 | 277 | `0x6c2be8a4dab37f45f8fc1328cde0b5e0dfea9a34c5d7d61fba1303ffffc83229` | 301,410 | 485,010 |
+
+B-022 estimated 165 and 196 from the disassembly; the assembled AND build is 197. `TestSmallBuildConstructor` runs both constructors in a local EVM (standard opcodes only) and checks that the deployed code is the program with the operands written and no placeholder left.
+
+Devnet check, run `runs/20261217T134740Z-pqsab-small`, `pqsab run13`, one output per case, all frame statuses 1, code at each output equals the expected runtime:
+
+| case | block | tx gas | 226 build, same case | prefix execution used / limit | prefix state limit | `deploy` execution / state | `VERIFY` | tx |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| small `MODE_PQ`, self paid | 22283 | 664,322 | 757,716 | 36,924 / 43,588 | 252,450 | 15,301 / 252,450 | 323 | `0x7032aaee048ca8dfaf242078bbd833d5bfc40aed23b66e82efa343fbeea93f63` |
+| small `MODE_AND`, self paid | 22285 | 726,274 | 768,084 | 40,100 / 46,688 | 301,410 | 15,347 / 301,410 | 353 | `0xff776de661da6ae5cf621454c125372da60d77445e7d38e1814dc67612ca0096` |
+| small `MODE_PQ`, sponsored, `A` held nothing | 22290 | 854,770 | 948,164 | 48,628 / 76,688 | 436,050 | 15,301 / 436,050 | 323 | `0x7230381864c9e0d4ed325e8ce093cb6fbfecc1b7069fe1dc017f95ad75e1ffb3` |
+| small `MODE_AND`, sponsored, `A` held nothing | 22299 | 916,722 | (not run) | 51,804 / 79,788 | 485,010 | 15,347 / 485,010 | 353 | `0x2e7d9019ce191c4d54fbbe0c49ad76d07e5847c8569581863c89f04a53f180d8` |
+
+The receipt names the paymaster `0x912e…` as payer in both sponsored cases; the run topped it up by what it paid (`0x2d542a232e1d00845ff0a0653e47b4a46b98eab2b0ead184b6af79afa088f622`).
+
+Reading (devnet, with PAPER arithmetic): the transaction still pays the calldata floor plus state gas. Small `MODE_PQ` saves 93,394 gas per first spend = 61 octets x 1,530 (93,330) plus 64 of floor for the one init code octet less (floor 411,872 against 411,936). Small `MODE_AND` saves 41,810 = 29 x 1,530 (44,370) minus 2,560 of floor, because its init code is 40 octets longer (the prefix carries the AND program and a bigger constructor). Both small builds create a new account inside the `deploy` frame with a prefix state limit under 500,000 (436,050 and 485,010), which the 226 build cannot (529,380). That is the state gas of a token-only output; a run with a token is planned in `research/token-only-plan.md`.
+
+Limits: one output per case, no negative case (a wrong `key_id`, a missing secp256k1 proof) was sent for the small builds; both programs are measurement builds and not reviewed; the constructor does not check the mode octet of the init code against its build.
