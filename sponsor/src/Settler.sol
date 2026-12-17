@@ -9,8 +9,7 @@ interface IERC20Like {
 /// @notice In a sponsored first spend the account approves this contract for the reimbursement
 ///         in its user_op, and a post_op frame (DEFAULT mode, caller ENTRY_POINT) calls `settle`,
 ///         which pulls the approved amount to the sponsor.
-/// @dev    Measurement fixture, NOT a paymaster design: anyone can call `settle` for any
-///         approval given to this contract. Devnet only.
+/// @dev    Measurement fixture for devnet runs, not a paymaster design.
 contract Settler {
     event Settled(address indexed token, address indexed from, address indexed to, uint256 amount);
 
