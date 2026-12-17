@@ -1825,10 +1825,10 @@ index 0000000..575efd2
 +}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..94befe2
+index 0000000..5100f86
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1026 @@
+@@ -0,0 +1,1036 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -2191,6 +2191,9 @@ index 0000000..94befe2
 +	PrefixUsed uint64     `json:"prefixUsedExecution,omitempty"`
 +	Frames     []frameRow `json:"frames,omitempty"`
 +	Note       string     `json:"note,omitempty"`
++	// ReceiptForm is how the serving client encoded the frame gas: combined, pair,
++	// split, single or none (see receiptForm).
++	ReceiptForm string `json:"receiptForm,omitempty"`
 +}
 +
 +type report struct {
@@ -2397,9 +2400,16 @@ index 0000000..94befe2
 +		row.TopStatus = *top.Status
 +	}
 +
++	form := receiptForm(receipt)
++	row.ReceiptForm = form.Form
++
++	if form.StatusMismatch {
++		row.Note = "top-level status " + row.TopStatus + " although every frame status is 1 (nimbus-el form); frame statuses used"
++	}
++
 +	extra := decoded.FrameExtra()
 +	if extra == nil || len(extra.Frames) != len(tx.Frames) {
-+		row.Note = "receipt has no usable frame receipts"
++		row.Note = "receipt has no usable frame receipts (form " + form.Form + ")"
 +		r.flush()
 +
 +		return row
@@ -2871,6 +2881,271 @@ index 0000000..35a0136
 @@ -0,0 +1 @@
 +60c060405260405161065b38038061065b833981016040819052610022916100b4565b6001600160a01b038316158061003f57506001600160a01b038216155b8061005157506001600160a01b038116155b1561006f5760405163d92e233d60e01b815260040160405180910390fd5b5f80546001600160a01b0319166001600160a01b039485161790559082166080521660a0526100f4565b80516001600160a01b03811681146100af575f5ffd5b919050565b5f5f5f606084860312156100c6575f5ffd5b6100cf84610099565b92506100dd60208501610099565b91506100eb60408501610099565b90509250925092565b60805160a05161053a6101215f395f818160ad01526101b601525f818160e80152610234015261053a5ff3fe608060405260043610610087575f3560e01c80639d060f01116100575780639d060f011461020e578063a44fbc9114610223578063b21ab01f14610256578063da95ebf714610275578063fa45aa0014610294575f5ffd5b80630ebb172a146101685780632c5b1066146101905780634e969475146101a55780638da5cb5b146101f0575f5ffd5b3661016457341561009457005b5f8054604080516001600160a01b0392831660208201527f000000000000000000000000000000000000000000000000000000000000000083168183015281518082038301815260609091019182905283927f0000000000000000000000000000000000000000000000000000000000000000169161011391906104ca565b5f60405180830381855af49150503d805f811461014b576040519150601f19603f3d011682016040523d82523d5f602084013e610150565b606091505b50915091508161016257805160208201fd5b005b5f5ffd5b348015610173575f5ffd5b5061017d61a8c081565b6040519081526020015b60405180910390f35b34801561019b575f5ffd5b5061017d60025481565b3480156101b0575f5ffd5b506101d87f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b039091168152602001610187565b3480156101fb575f5ffd5b505f546101d8906001600160a01b031681565b348015610219575f5ffd5b5061017d60035481565b34801561022e575f5ffd5b506101d87f000000000000000000000000000000000000000000000000000000000000000081565b348015610261575f5ffd5b506001546101d8906001600160a01b031681565b348015610280575f5ffd5b5061016261028f3660046104e0565b6102a8565b34801561029f575f5ffd5b50610162610378565b5f546001600160a01b031633146102d2576040516330cd747160e01b815260040160405180910390fd5b6001600160a01b0382166102f95760405163d92e233d60e01b815260040160405180910390fd5b600180546001600160a01b0319166001600160a01b038416179055600281905561032561a8c042610515565b60038190556040516001600160a01b038416917f24b91f4f47caf44230a57777a9be744924e82bf666f2d5702faf97df35e60f9f9161036c91858252602082015260400190565b60405180910390a25050565b5f546001600160a01b031633146103a2576040516330cd747160e01b815260040160405180910390fd5b6001546002546003546001600160a01b03909216915f8190036103d857604051639121b84f60e01b815260040160405180910390fd5b804210156103f957604051630f2ca6e760e01b815260040160405180910390fd5b600180546001600160a01b03191690555f600281905560038190556040516001600160a01b0385169084908381818185875af1925050503d805f811461045a576040519150601f19603f3d011682016040523d82523d5f602084013e61045f565b606091505b5050905080610481576040516312171d8360e31b815260040160405180910390fd5b836001600160a01b03167f1131c2afe9ce72c59360d085f89bfdd088fcf4a3c93eec6cc5ff42f5d6b0801f846040516104bc91815260200190565b60405180910390a250505050565b5f82518060208501845e5f920191825250919050565b5f5f604083850312156104f1575f5ffd5b82356001600160a01b0381168114610507575f5ffd5b946020939093013593505050565b8082018082111561053457634e487b7160e01b5f52601160045260245ffd5b9291505056
 \ No newline at end of file
+diff --git a/cmd/pqsab/receipts.go b/cmd/pqsab/receipts.go
+new file mode 100644
+index 0000000..44878b9
+--- /dev/null
++++ b/cmd/pqsab/receipts.go
+@@ -0,0 +1,71 @@
++package main
++
++import (
++	"bytes"
++	"encoding/json"
++)
++
++// receiptFormInfo describes how one JSON-RPC receipt of a frame transaction encodes
++// its frame gas. hegota-devnet-0 clients use four encodings for the same receipt
++// (research/receipt-forms.md of the lifecycle repo, 17 December 2026):
++//
++//	combined  geth, nethermind, reth, ethrex: gasUsed = execution + state, with
++//	          executionGasUsed and stateGasUsed siblings
++//	pair      erigon: gasUsed = [execution, state]
++//	split     nimbus-el: gasUsed = execution, stateGasUsed = state; top-level status
++//	          0x0 even when every frame succeeded
++//	none      besu: no payer and no frameReceipts
++//
++// "single" is a gasUsed number with no state sibling at all, not seen on the devnet.
++type receiptFormInfo struct {
++	Form           string
++	Frames         int
++	StatusMismatch bool // top-level status 0x0 while every frame status is 1
++}
++
++func receiptForm(raw []byte) receiptFormInfo {
++	var rc struct {
++		Status        *string                      `json:"status"`
++		Frames        []map[string]json.RawMessage `json:"frames"`
++		FrameReceipts []map[string]json.RawMessage `json:"frameReceipts"`
++	}
++
++	if err := json.Unmarshal(raw, &rc); err != nil {
++		return receiptFormInfo{Form: "none"}
++	}
++
++	frames := rc.FrameReceipts
++	if frames == nil {
++		frames = rc.Frames
++	}
++
++	if len(frames) == 0 {
++		return receiptFormInfo{Form: "none"}
++	}
++
++	info := receiptFormInfo{Frames: len(frames)}
++	allOK := true
++
++	for _, f := range frames {
++		if s := string(bytes.Trim(f["status"], `"`)); s != "1" && s != "0x1" {
++			allOK = false
++		}
++	}
++
++	first := frames[0]
++
++	switch gas := bytes.TrimSpace(first["gasUsed"]); {
++	case len(gas) > 0 && gas[0] == '[':
++		info.Form = "pair"
++	case first["executionGasUsed"] != nil || first["regularGasUsed"] != nil:
++		info.Form = "combined"
++	case first["stateGasUsed"] != nil:
++		info.Form = "split"
++	default:
++		info.Form = "single"
++	}
++
++	info.StatusMismatch = rc.Status != nil && *rc.Status == "0x0" && allOK
++
++	return info
++}
+diff --git a/cmd/pqsab/receipts_test.go b/cmd/pqsab/receipts_test.go
+new file mode 100644
+index 0000000..e25567b
+--- /dev/null
++++ b/cmd/pqsab/receipts_test.go
+@@ -0,0 +1,182 @@
++package main
++
++import (
++	"encoding/json"
++	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"testing"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// runsDir is the runs/ folder of the lifecycle repo. The spamoor checkout lives in
++// vendor-src/spamoor, so from cmd/pqsab it is four levels up. PQSAB_RUNS overrides it.
++func runsDir() string {
++	if dir := os.Getenv("PQSAB_RUNS"); dir != "" {
++		return dir
++	}
++
++	return filepath.Join("..", "..", "..", "..", "runs")
++}
++
++func rawQuantity(t *testing.T, raw json.RawMessage) uint64 {
++	t.Helper()
++
++	s := strings.Trim(string(raw), `"`)
++	base := 10
++
++	if strings.HasPrefix(s, "0x") {
++		s, base = s[2:], 16
++	}
++
++	v, err := strconv.ParseUint(s, base, 64)
++	if err != nil {
++		t.Fatalf("quantity %s: %v", raw, err)
++	}
++
++	return v
++}
++
++// expectedFrameGas applies the normalisation rule of research/receipt-forms.md on the
++// raw JSON, independently of txtypes: execution = executionGasUsed if present, else
++// gasUsed[0] if a list, else gasUsed; state = stateGasUsed, else gasUsed[1].
++func expectedFrameGas(t *testing.T, f map[string]json.RawMessage) (execution, state uint64) {
++	t.Helper()
++
++	var pair []json.RawMessage
++	isPair := json.Unmarshal(f["gasUsed"], &pair) == nil
++
++	switch {
++	case f["executionGasUsed"] != nil:
++		execution = rawQuantity(t, f["executionGasUsed"])
++	case isPair:
++		execution = rawQuantity(t, pair[0])
++	default:
++		execution = rawQuantity(t, f["gasUsed"])
++	}
++
++	switch {
++	case f["stateGasUsed"] != nil:
++		state = rawQuantity(t, f["stateGasUsed"])
++	case isPair && len(pair) > 1:
++		state = rawQuantity(t, pair[1])
++	}
++
++	if f["executionGasUsed"] != nil && !isPair && rawQuantity(t, f["gasUsed"]) != execution+state {
++		t.Errorf("combined receipt: gasUsed %d != execution %d + state %d", rawQuantity(t, f["gasUsed"]), execution, state)
++	}
++
++	return execution, state
++}
++
++// TestStoredReceiptForms decodes every frame receipt stored under runs/*/receipts with
++// the decoder the run tool uses and compares each frame with the normalisation rule.
++// No network, no key.
++func TestStoredReceiptForms(t *testing.T) {
++	paths, err := filepath.Glob(filepath.Join(runsDir(), "*", "receipts", "*.json"))
++	if err != nil || len(paths) == 0 {
++		t.Skipf("no stored receipts under %s", runsDir())
++	}
++
++	forms := map[string]int{}
++	byHash := map[string][]*txtypes.FrameReceipt{}
++	mismatches := 0
++
++	for _, path := range paths {
++		body, err := os.ReadFile(path)
++		if err != nil {
++			t.Fatal(err)
++		}
++
++		var raw struct {
++			Type          string                       `json:"type"`
++			FrameReceipts []map[string]json.RawMessage `json:"frameReceipts"`
++		}
++
++		if err := json.Unmarshal(body, &raw); err != nil {
++			t.Fatalf("%s: %v", path, err)
++		}
++
++		if raw.Type != "0x6" {
++			continue
++		}
++
++		info := receiptForm(body)
++		forms[info.Form]++
++
++		if info.StatusMismatch {
++			mismatches++
++		}
++
++		if len(raw.FrameReceipts) == 0 {
++			continue
++		}
++
++		var decoded txtypes.Receipt
++		if err := json.Unmarshal(body, &decoded); err != nil {
++			t.Fatalf("%s: decode: %v", path, err)
++		}
++
++		extra := decoded.FrameExtra()
++		if extra == nil || len(extra.Frames) != len(raw.FrameReceipts) {
++			t.Fatalf("%s: frame receipts not decoded", path)
++		}
++
++		for i, f := range raw.FrameReceipts {
++			execution, state := expectedFrameGas(t, f)
++			if got := extra.Frames[i]; got.ExecutionGas != execution || got.StateGas != state {
++				t.Errorf("%s frame %d (%s): decoded {execution %d, state %d}, want {execution %d, state %d}",
++					filepath.Base(path), i, info.Form, got.ExecutionGas, got.StateGas, execution, state)
++			}
++		}
++
++		byHash[strings.TrimSuffix(filepath.Base(path), ".json")] = extra.Frames
++	}
++
++	t.Logf("frame receipts by form: %v; top-level status 0x0 with all frames 1: %d", forms, mismatches)
++
++	// The four stored combined receipts that carry state gas in a frame (C-040). Before
++	// the decoder fix the tool recorded 361,090 and 554,039 as execution gas here.
++	for _, want := range []struct {
++		hash             string
++		frame            int
++		execution, state uint64
++	}{
++		{"0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396", 1, 15310, 345780},
++		{"0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a", 1, 15310, 345780},
++		{"0xbb793b0494c5e4d66cbada84c678ffe013417e00d889bf18d301a5f413e4e197", 1, 15310, 345780},
++		{"0xabc8a0f82af82de67aa4906d6718256cd44da72f0c3b9db3c0311f298c9c9419", 2, 24659, 529380},
++	} {
++		frames, ok := byHash[want.hash]
++		if !ok {
++			t.Errorf("stored receipt %s not found", want.hash)
++
++			continue
++		}
++
++		if got := frames[want.frame]; got.ExecutionGas != want.execution || got.StateGas != want.state {
++			t.Errorf("%s frame %d: {execution %d, state %d}, want {execution %d, state %d}",
++				want.hash, want.frame, got.ExecutionGas, got.StateGas, want.execution, want.state)
++		}
++	}
++}
++
++func TestReceiptForm(t *testing.T) {
++	for _, tc := range []struct {
++		name, raw, form string
++		mismatch        bool
++	}{
++		{"combined", `{"status":"0x1","frameReceipts":[{"status":"0x1","gasUsed":"0x58282","executionGasUsed":"0x3bce","stateGasUsed":"0x546b4"}]}`, "combined", false},
++		{"pair", `{"status":"0x1","frameReceipts":[{"status":"0x1","gasUsed":["0x3bce","0x546b4"]}]}`, "pair", false},
++		{"split, nimbus-el status", `{"status":"0x0","frameReceipts":[{"status":1,"gasUsed":"0x3bce","stateGasUsed":"0x546b4"}]}`, "split", true},
++		{"split, a frame failed", `{"status":"0x0","frameReceipts":[{"status":"0x0","gasUsed":"0x3bce","stateGasUsed":"0x0"}]}`, "split", false},
++		{"besu", `{"status":"0x1","gasUsed":"0xb8fd4"}`, "none", false},
++	} {
++		got := receiptForm([]byte(tc.raw))
++		if got.Form != tc.form || got.StatusMismatch != tc.mismatch {
++			t.Errorf("%s: got %+v, want form %s mismatch %v", tc.name, got, tc.form, tc.mismatch)
++		}
++	}
++}
 diff --git a/scenarios/frametx-lean/account.go b/scenarios/frametx-lean/account.go
 index 906b401..fd13985 100644
 --- a/scenarios/frametx-lean/account.go
@@ -2988,3 +3263,76 @@ index c648ce1..db16be3 100644
  	return true, nil
  }
  
+diff --git a/txtypes/frame_receipt.go b/txtypes/frame_receipt.go
+index 409fa6f..c062b70 100644
+--- a/txtypes/frame_receipt.go
++++ b/txtypes/frame_receipt.go
+@@ -277,10 +277,16 @@ func frameGasUsed(frame *jsonFrameReceipt) (execution, state uint64) {
+ 		return execution, state
+ 	}
+ 
+-	// A plain number means the node reports a single combined value.
++	// A plain number is either the execution gas alone (nimbus-el: gasUsed plus a
++	// stateGasUsed sibling) or execution plus state (geth, nethermind, reth, ethrex:
++	// gasUsed = executionGasUsed + stateGasUsed). Only the first form may set the
++	// execution gas: when an explicit execution sibling was read above, it is kept and
++	// the combined total is not written over it.
+ 	var combined flexUint64
+ 	if err := json.Unmarshal(frame.GasUsed, &combined); err == nil {
+-		execution = uint64(combined)
++		if frame.ExecutionGasUsed == nil && frame.RegularGasUsed == nil {
++			execution = uint64(combined)
++		}
+ 	}
+ 
+ 	return execution, state
+diff --git a/txtypes/frame_receipt_forms_test.go b/txtypes/frame_receipt_forms_test.go
+new file mode 100644
+index 0000000..2bfeef8
+--- /dev/null
++++ b/txtypes/frame_receipt_forms_test.go
+@@ -0,0 +1,44 @@
++package txtypes
++
++import (
++	"encoding/json"
++	"testing"
++)
++
++// TestFrameGasForms decodes the deploy frame of one hegota-devnet-0 first spend
++// (0x720eff1d…, 15,310 execution and 345,780 state gas) in each form the devnet's
++// clients served it on 17 December 2026. The combined form carries gasUsed as the sum
++// of both dimensions next to executionGasUsed and stateGasUsed; the sum must not be
++// read as the execution gas.
++func TestFrameGasForms(t *testing.T) {
++	for _, tc := range []struct {
++		client, fields   string
++		execution, state uint64
++	}{
++		{"geth, nethermind, reth, ethrex (combined)", `"gasUsed":"0x58282","executionGasUsed":"0x3bce","stateGasUsed":"0x546b4"`, 15310, 345780},
++		{"combined, regular spelling", `"gasUsed":"0x58282","regularGasUsed":"0x3bce","stateGasUsed":"0x546b4"`, 15310, 345780},
++		{"erigon (pair)", `"gasUsed":["0x3bce","0x546b4"]`, 15310, 345780},
++		{"nimbus-el (split)", `"gasUsed":"0x3bce","stateGasUsed":"0x546b4"`, 15310, 345780},
++		{"no state gas (combined)", `"gasUsed":"0x5334","executionGasUsed":"0x5334","stateGasUsed":"0x0"`, 21300, 0},
++	} {
++		t.Run(tc.client, func(t *testing.T) {
++			raw := `{"type":"0x6","transactionHash":"0xaaaa000000000000000000000000000000000000000000000000000000000022",
++				"payer":"0xdddd000000000000000000000000000000000004","logs":[],
++				"frameReceipts":[{"status":"0x1","logs":[],` + tc.fields + `}]}`
++
++			var receipt Receipt
++			if err := json.Unmarshal([]byte(raw), &receipt); err != nil {
++				t.Fatalf("receipt does not decode: %v", err)
++			}
++
++			extra := receipt.FrameExtra()
++			if extra == nil || len(extra.Frames) != 1 {
++				t.Fatal("the frame was not decoded")
++			}
++
++			if got := extra.Frames[0]; got.ExecutionGas != tc.execution || got.StateGas != tc.state {
++				t.Errorf("gas = {execution %d, state %d}, want {execution %d, state %d}", got.ExecutionGas, got.StateGas, tc.execution, tc.state)
++			}
++		})
++	}
++}
