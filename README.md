@@ -177,6 +177,10 @@ All four spends were included with every frame status 1. Their frames, the same 
 - These deploys are plain type 2 transactions. Their receipts give one `gasUsed` with no split into execution and state; the 183,600 is the difference of two receipts.
 - This run covers only the layout without the `deploy` frame. One account build, one devnet, one run with three repeats of the funded case and one of the empty case.
 
+### Stealth output born as a PQ account (devnet, 17 December 2026)
+
+`./run.sh pqsab-born-pq` measures variant B1 of [research/pqsab-born-pq-plan.md](research/pqsab-born-pq-plan.md): the sender pays the output with one call to the EIP-7997 factory that carries `salt || initcode` and the payment as value, so the output is a deployed PQ only account from its first block; the recipient then spends without a `deploy` frame. Run `runs/20261217T105630Z-pqsab-born-pq`, blocks 21427 to 21437, same account build. B1 payment 566,706 gas (twice) and 566,718, first spend 392,288 in three of three; the B0 control in the same run (transfer, then a first spend that deploys) was 204,600 + 757,716. B1 moves 362,106 gas to the sender and saves the recipient 365,428. The deployed code puts `key_id` on chain while the output is unspent, which links it to the meta-address before the spend; the plan lists this trade-off and the variants not measured yet.
+
 ## SLH-DSA-SHA2-128s corpus and txpool test
 
 [corpus/slhdsa-128s](corpus/slhdsa-128s) holds 38 SLH-DSA-SHA2-128s cases (32 valid, 6 negative), a cross-check with `@noble/post-quantum` 0.8.0 that agrees on 38 of 38, and the recorded results of sending them as contract-verified EIP-8141 proof frames to the public hegota-devnet-0 RPC on 15 December 2026: 38 cases at 4 validation prefix budgets, 152 sends, and none of the 152 was included on chain. All signed transactions, raw RPC answers and a tx hash per send are included, with offline scripts to recompute the summary.

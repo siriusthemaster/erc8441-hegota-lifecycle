@@ -629,10 +629,10 @@ index 0000000..9e77cf9
 +}
 diff --git a/cmd/pqsab/c010.go b/cmd/pqsab/c010.go
 new file mode 100644
-index 0000000..a9dbc0b
+index 0000000..2dce7a5
 --- /dev/null
 +++ b/cmd/pqsab/c010.go
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,206 @@
 +// Run M6 of the measurement plan of the draft ERC "PQ Stealth Account Bootstrap" (command
 +// `run3`): a third party deploys the account of an output through the factory, then the
 +// owner spends without a deploy frame. The third party is the funder EOA of the tool; the
@@ -701,9 +701,15 @@ index 0000000..a9dbc0b
 +// thirdPartyDeploy calls the factory with salt || initcode of o in a type-2 transaction of
 +// the funder EOA and waits until the RPC shows code at the output.
 +func (r *runner) thirdPartyDeploy(o *output) *txRow {
++	return r.factoryDeploy(o, "third-party-deploy", nil)
++}
++
++// factoryDeploy is thirdPartyDeploy with a label and a value. The factory passes CALLVALUE
++// to CREATE2, so a non-zero value deploys and funds the account in one call.
++func (r *runner) factoryDeploy(o *output, label string, value *big.Int) *txRow {
 +	tx := types.MustSignNewTx(r.funderKey, types.LatestSignerForChainID(r.chainID), &types.DynamicFeeTx{
 +		ChainID: r.chainID, Nonce: r.nonce, GasTipCap: r.tipCap, GasFeeCap: r.feeCap,
-+		Gas: envUint("THIRD_PARTY_GAS", 800_000), To: &factory, Data: o.deployData(),
++		Gas: envUint("THIRD_PARTY_GAS", 800_000), To: &factory, Value: value, Data: o.deployData(),
 +	})
 +
 +	raw, err := tx.MarshalBinary()
@@ -711,19 +717,19 @@ index 0000000..a9dbc0b
 +		fatal("encode: %v", err)
 +	}
 +
-+	row := &txRow{Case: o.Name, Label: "third-party-deploy", Type: "0x2", Sender: r.funder.Hex(), Hash: tx.Hash().Hex(), Link: explorer + "/tx/" + tx.Hash().Hex()}
++	row := &txRow{Case: o.Name, Label: label, Type: "0x2", Sender: r.funder.Hex(), Hash: tx.Hash().Hex(), Link: explorer + "/tx/" + tx.Hash().Hex()}
 +	r.rep.Txs = append(r.rep.Txs, row)
 +
 +	_, answer, err := call("eth_sendRawTransaction", hexutil.Encode(raw))
 +	row.SendAnswer = strings.TrimSpace(string(answer))
 +
 +	if err != nil && !strings.Contains(err.Error(), "known") {
-+		fatal("%s third-party-deploy: %v", o.Name, err)
++		fatal("%s %s: %v", o.Name, label, err)
 +	}
 +
 +	receipt := waitReceipt(tx.Hash(), hexutil.Encode(raw), 5*time.Minute)
 +	if receipt == nil {
-+		fatal("%s third-party-deploy: no receipt for %s", o.Name, row.Hash)
++		fatal("%s %s: no receipt for %s", o.Name, label, row.Hash)
 +	}
 +
 +	r.save("receipts/"+row.Hash+".json", append(receipt, '\n'))
@@ -753,8 +759,8 @@ index 0000000..a9dbc0b
 +
 +	time.Sleep(13 * time.Second)
 +
-+	r.check(decoded.Status == "0x1" && bytes.Equal(codeOf(o.Address), o.Runtime), "%s: third party deploy succeeded, code at the output equals the expected runtime code", o.Name)
-+	r.info("%s: nonce of the output after the third party deploy is %d, balance %s wei", o.Name, nonceOf(o.Address), balanceOf(o.Address))
++	r.check(decoded.Status == "0x1" && bytes.Equal(codeOf(o.Address), o.Runtime), "%s: %s succeeded, code at the output equals the expected runtime code", o.Name, label)
++	r.info("%s: nonce of the output after the %s is %d, balance %s wei", o.Name, label, nonceOf(o.Address), balanceOf(o.Address))
 +	r.flush()
 +
 +	return row
@@ -833,12 +839,113 @@ index 0000000..a9dbc0b
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c017.go b/cmd/pqsab/c017.go
+new file mode 100644
+index 0000000..0fa7309
+--- /dev/null
++++ b/cmd/pqsab/c017.go
+@@ -0,0 +1,95 @@
++// Variant B1 of the "born as a PQ account" plan (research/pqsab-born-pq-plan.md, command
++// `run4`): the sender pays the stealth output with one call to the EIP-7997 factory that
++// carries salt || initcode and the payment as value, so the output is a deployed PQ only
++// account from its first block and never an EOA. The recipient then spends without a
++// deploy frame. A B0 control (plain transfer, recipient deploys in the first spend) is sent
++// in the same run for the difference. The sender is the funder EOA of the tool.
++package main
++
++import (
++	"bytes"
++	"fmt"
++	"math/big"
++	"time"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++func cmdRun4() {
++	r := newRunner("-pqsab-born-pq")
++
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 50_000_000_000_000_000))
++	repeats := int(envUint("REPEATS", 3))
++
++	if have, need := balanceOf(r.funder), new(big.Int).Mul(fund, big.NewInt(int64(repeats+2))); have.Cmp(need) < 0 {
++		fatal("funder %s holds %s wei, needs %s", r.funder.Hex(), have, need)
++	}
++
++	logf("run %s  funder %s  runtime %d bytes", r.rep.RunID, r.funder.Hex(), r.rep.RuntimeBytes)
++
++	codeState := uint64(r.rep.RuntimeBytes) * txtypes.CostPerStateByte
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++	base := spendOpts{
++		deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState,
++		verifyGas: envUint("VERIFY_GAS", 6_000), sink: r.funder,
++	}
++
++	fresh := func(name string) *output {
++		o := newOutput(name, r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		return o
++	}
++
++	// B0 control: the sender transfers to the counterfactual address, the recipient deploys
++	// inside the first spend.
++	o := fresh("b0-control")
++	pay := r.transfer(o.Name, "pay-transfer", o.Address, fund)
++	r.check(len(codeOf(o.Address)) == 0, "%s: after the payment the output has no code (counterfactual)", o.Name)
++	tx, kinds := r.spend(o, base)
++	control := r.sendFrameTx(o.Name, "first-spend", tx, kinds, 5*time.Minute)
++	r.check(control.framesOK(), "%s: first spend %v included with all frame statuses 1", o.Name, kinds)
++
++	if control.framesOK() {
++		r.info("%s: sender pays %d gas, recipient pays %d gas, together %d", o.Name, pay.GasUsed, control.GasUsed, pay.GasUsed+control.GasUsed)
++	}
++
++	// B1: the sender deploys and funds in one factory call, the recipient spends without a
++	// deploy frame.
++	var born *txRow
++
++	for i := 1; i <= repeats; i++ {
++		o := fresh(fmt.Sprintf("b1-%d", i))
++		born = r.factoryDeploy(o, "pay-born-pq", fund)
++		r.check(balanceOf(o.Address).Cmp(fund) == 0, "%s: output balance after the payment equals the value of the factory call (%s wei)", o.Name, fund)
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: unspent output already shows the account code, key_id %s readable from it", o.Name, o.KeyID.Hex())
++
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(o.Address)
++
++		tx, kinds := r.spend(o, opt)
++		row := r.sendFrameTx(o.Name, "first-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: first spend %v with nonce %d included with all frame statuses 1", o.Name, kinds, opt.nonce)
++
++		if !row.framesOK() {
++			continue
++		}
++
++		r.check(true, "%s: validation prefix execution limit %d, used %d (as the receipt reports it)", o.Name, row.PrefixExec, row.PrefixUsed)
++		r.info("%s: sender pays %d gas, recipient pays %d gas, together %d", o.Name, born.GasUsed, row.GasUsed, born.GasUsed+row.GasUsed)
++
++		if control.framesOK() {
++			r.info("%s: sender pays %d more gas than the B0 transfer, recipient pays %d less than the B0 first spend, total difference %d",
++				o.Name, int64(born.GasUsed)-int64(pay.GasUsed), int64(control.GasUsed)-int64(row.GasUsed),
++				int64(born.GasUsed+row.GasUsed)-int64(pay.GasUsed+control.GasUsed))
++		}
++	}
++
++	if born != nil {
++		r.info("B1 payment gas %d; new account plus code state gas by EIP-8037 arithmetic %d + %d = %d", born.GasUsed, accountState, codeState, accountState+codeState)
++	}
++
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..c84f274
+index 0000000..abc94bc
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1016 @@
+@@ -0,0 +1,1018 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -1851,8 +1958,10 @@ index 0000000..c84f274
 +		cmdRun2()
 +	case len(os.Args) == 2 && os.Args[1] == "run3":
 +		cmdRun3()
++	case len(os.Args) == 2 && os.Args[1] == "run4":
++		cmdRun4()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex
