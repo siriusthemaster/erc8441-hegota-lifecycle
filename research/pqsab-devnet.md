@@ -34,6 +34,7 @@ Layouts sent:
 ./run.sh pqsab-b2              # PQ account pays PQ account (B2) with B0 and B1 controls, writes runs/<id>-pqsab-b2/
 ./run.sh pqsab-b3              # B2 payment plus the ERC-5564 announcement in the same batch (B3), writes runs/<id>-pqsab-b3/
 ./run.sh pqsab-pq-chain        # ECDSA free chain: a PQ account paid by a PQ account pays an output (B2), writes runs/<id>-pqsab-pq-chain/
+./run.sh pqsab-repeat          # repeats of the cases with fewer than three outputs, writes runs/<id>-pqsab-repeat/
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-verify-default  # EIP-8151 TSTORE vouch read from DEFAULT frames and a VERIFY (pay) frame, writes runs/<id>-vouch-verify-default/
@@ -60,6 +61,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T125345Z-vouch-verify-default` | `VERIFY_ONLY=1 ./run.sh vouch-verify-default` (17 Dec) | 12:53:45 | 22013 to 22056 | 4 PASS, 0 FAIL; VERIFY send not included |
 | `runs/20261217T130428Z-vouch-verify-default` | `VERIFY_ONLY=1 VERIFY_WAIT_S=180 ./run.sh vouch-verify-default` (17 Dec) | 13:04:28 | 22067 to 22123 | 8 PASS, 0 FAIL; VERIFY sends not included |
 | `runs/20261217T132016Z-warm-split` | `./run.sh warm-split` (17 Dec) | 13:20:16 | 22146 to 22161 | 33 PASS, 0 FAIL |
+| `runs/20261217T133032Z-pqsab-repeat` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-repeat` (17 Dec) | 13:30:32 | 22198 to 22263 | 45 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -416,3 +418,26 @@ Full hashes are in the run's `report.md` and `warm.json`. The fixture's own `ecR
 Reading (devnet, with PAPER arithmetic): the 5,800 is two equal parts of 2,900. One part is the measured frame's entry charge for its target, the account address; the other is the charge for resolving its EIP-7702 style delegation to the fixture. Each is the difference between a cold and a warm account access on this devnet, 3,000 - 100 = 2,900 (the helper frames show the same 3,000: the first one pays 6,005 for its own cold entry plus a cold `BALANCE`, the second 3,105 for a warm entry plus a cold `BALANCE`). Between the frames of section 12, frame 2 pays both cold charges (its 18,074 includes them) and frame 3 pays neither; warming either address alone moves exactly half. No storage slot or other access contributes.
 
 Limits: one run, one account and fixture, one day; the cold access price (3,000) is this devnet's and can change with the next devnet.
+
+## 18. Three outputs per case: repeats of the bootstrap cases (devnet, 17 December 2026)
+
+The draft's measurement plan asks for every case on at least three different outputs (B-005 open point 2). On 16 December the factory call of section 4 had two outputs, and `MODE_AND`, the three sponsored cases and M6 with an empty output had one each. Run `runs/20261217T133032Z-pqsab-repeat`, command `FEE_CAP_WEI=2000000000 ./run.sh pqsab-repeat` (`pqsab run12`), blocks 22198 to 22263, 45 PASS, 0 FAIL, adds one output to the factory call and two to each of the others. Same 226 byte build, same frame layouts and limits as sections 4, 7 and 8; only the fee cap is lower (2 gwei instead of 10, the base fee was 7 wei), which changes no gas value. The sponsored cases reuse the paymaster `0x912e15fdfdFBE4FA63c231D315d84489D57cAb69` of section 7; it has a withdrawal of a fixed amount pending (section 13), so the run topped it up at the end by exactly what the six sponsored spends took (`0xb2616ca0a1e6c36c9b83908b32b11e8ff4f571dff4aa333bcd665d8cfb369ebf`); it holds 294,302,215,960,115,512 wei as before.
+
+Frame gas is read with the rule of `research/receipt-forms.md` (the tool now decodes `executionGasUsed` and the pair form, fix of C-097 ported to this branch). The 11 frame transaction receipts of this run came in three forms (combined 7, split 3, pair 1), and every value below is the same in all three.
+
+| case | 16 Dec output(s) | new outputs (block, tx) | tx gas | prefix execution used / limit | `deploy` state gas | outputs now |
+|---|---|---|---:|---:|---:|---:|
+| M1 factory call, output never held ETH | 16525, 17169 | 22198 `0xcf1a5cdc5821ee0ce1d4b6a909ebf46976e7c054f1ef56269c0d34f69ba17df9` | 572,164 | | 529,380 | 3 |
+| M5 `MODE_AND`, self paid | 16569 | 22200 `0x31bc36b5bf2e2da07469141a6d9caec8650c5ea17aeb317c0c0cc6273f8d2bfd`, 22203 `0x09a0c280811da7c748ce9a238adfc55f6af6eebd064cd0e00ff3a3b2e3913d14` | 768,084 | 40,141 / 46,688 | 345,780 | 3 |
+| M4 sponsored, `A` held 1,000 wei | 16602 | 22205 `0x310a5067f1d12ab66d553888e19ee86c73b16150dd0614b5125b2eca433560a5`, 22207 `0x5365984b2c5da42b22cffbbfdec98029f0baf72120e84f20c129794a20e068b2` | 770,068 | 48,703 / 76,688 | 345,780 | 3 |
+| M4 sponsored, `A` held nothing | 16607 | 22222 `0xe5a94f40b2e8df63b7ac448a2f02026a4525a310213517d09dabf7ff63fad7a9`, 22239 `0xf642a82701e6689f01e60d71b01dc8ad246fe410461090d8b098560451e560cc` | 948,164 | 48,703 / 76,688 | 529,380 | 3 |
+| M4 + M5 sponsored `MODE_AND` | 16614 | 22247 `0x06ed137bc3e1bd450001ca46a893534a6132ebaafa864e773c811b544e6ae97f`, 22254 `0x08e4b2b0154bc2f66a4cc9b8fbd3641e5f194bc118c7bad5aeed6fb8aa932ae0` | 780,436 | 51,845 / 79,788 | 345,780 | 3 |
+| M6, third party deploys an empty output, owner spends | 17334 / 17338 | deploys 22255 `0x27faaeafd8c88fd9fad8478d75fca9eaabc5199b51296c24ff239562b92be712`, 22259 `0xcbd7e37fd20998a6200e710d17f5eaa6c093cb09c2d0d1e8a7e6e4f29b617e3c`; spends 22258 `0xe1a5ff5fb8136d21f8e76a6449259d903dbe595bf1fefd467391b4bc6d169fe9`, 22262 `0x9d2fe99e328b0571845a3024b0ffad6ec13c30e3c674f2d4992bfbc50c798898` | deploy 560,718, spend 392,288 | 21,689 / 27,300 | | 3 |
+
+Per frame execution gas, identical to sections 4, 7 and 8 in every new transaction: leanSPHINCS proof 21,300, secp256k1 proof 3,100, `deploy` 15,310, `VERIFY` 389 (`MODE_PQ`) and 431 (`MODE_AND`), `pay` 8,604, `user_op` 12,295 (one ETH transfer) or 170 (empty batch). The funding of an output after a third party deploy used 21,041 again. All frame statuses 1; the receipt names the paymaster as payer in the six sponsored spends.
+
+Reading (devnet): every case of the bootstrap table now has three outputs, and the three agree to the gas unit in each case, across two days (16 and 17 December) and three receipt forms. With M2 (five outputs, sections 4 to 6) and M6 with a funded output (three, section 8), method point 1 of the draft is met for this build. The sponsored spend of an output that held nothing was included in three of three with a prefix state limit of 529,380, above `MAX_VERIFY_STATE_GAS`; the cap was still not enforced for these transactions. The two new sends of that case were included about 180 s and 205 s after the send, sponsored `MODE_AND` about 85 s and 58 s, sponsored with 1,000 wei about 14 s and 11 s, self paid 10 s to 23 s (tool log times, approximate): the slower sponsored inclusion of sections 7 and 13 again, here only for some sends.
+
+Not repeated: the `MODE_AND` send without the secp256k1 proof (a negative case; a send that is never included can stay in a mempool) and the prefix limits of section 6 (two runs already, and the three rejected sends strand their outputs' ETH).
+
+Limits: the 226 byte measurement build only; one network; repeats one day apart; whether the paymaster is classified as canonical is still not shown.
