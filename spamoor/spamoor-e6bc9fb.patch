@@ -3568,10 +3568,10 @@ index 0000000..0def45f
 +}
 diff --git a/cmd/pqsab/c108.go b/cmd/pqsab/c108.go
 new file mode 100644
-index 0000000..2f28f17
+index 0000000..0e431ac
 --- /dev/null
 +++ b/cmd/pqsab/c108.go
-@@ -0,0 +1,712 @@
+@@ -0,0 +1,719 @@
 +package main
 +
 +// Offline tooling items of research/next-devnet-plan.md (C-108). Both commands only read:
@@ -4048,7 +4048,14 @@ index 0000000..2f28f17
 +		fatal("%v", err)
 +	}
 +
-+	sum, err := refetchRun(runDir, filepath.Join(runDir, "receipts-per-client"), receiptClients)
++	// RECEIPTS_OUT puts the answers in another folder, so that a later read of the same
++	// run (for example after a client redeploy) does not overwrite an earlier one.
++	outDir := os.Getenv("RECEIPTS_OUT")
++	if outDir == "" {
++		outDir = filepath.Join(runDir, "receipts-per-client")
++	}
++
++	sum, err := refetchRun(runDir, outDir, receiptClients)
 +	if err != nil {
 +		fatal("receipts: %v", err)
 +	}
@@ -4286,10 +4293,10 @@ index 0000000..2f28f17
 +}
 diff --git a/cmd/pqsab/c108_test.go b/cmd/pqsab/c108_test.go
 new file mode 100644
-index 0000000..9ca3cb7
+index 0000000..c2a04fd
 --- /dev/null
 +++ b/cmd/pqsab/c108_test.go
-@@ -0,0 +1,711 @@
+@@ -0,0 +1,714 @@
 +package main
 +
 +// Offline tests of the C-108 tooling: a local HTTP server stands in for the eRPC balancer
@@ -4347,11 +4354,10 @@ index 0000000..9ca3cb7
 +	})
 +}
 +
-+// clientForm is the receipt form each hegota-devnet-0 client used (C-040).
-+var clientForm = map[string]string{
-+	"geth": "combined", "nethermind": "combined", "reth": "combined", "ethrex": "combined",
-+	"erigon": "pair", "nimbusel": "split", "besu": "none",
-+}
++// clientForm is the receipt form each hegota-devnet-0 client used before the redeploy of
++// 17 December 2026 (C-040). The offline tests serve stored receipts in these forms because
++// they cover all four encodings; devnetDeployments has the forms per deployment.
++var clientForm = devnetDeployments[0].Forms
 +
 +// renderForm re-encodes a stored frame receipt in another client's form, from the frame
 +// gas the raw JSON gives under the normalisation rule (expectedFrameGas, not txtypes).
@@ -4616,7 +4622,11 @@ index 0000000..9ca3cb7
 +func TestRefetchEvidence(t *testing.T) {
 +	dir := os.Getenv("PQSAB_EVIDENCE")
 +	if dir == "" {
-+		t.Skip("PQSAB_EVIDENCE not set")
++		dir = filepath.Join(runsDir(), "..", "research", "evidence", "C-040")
++	}
++
++	if files, _ := filepath.Glob(filepath.Join(dir, "0x*-*.json")); len(files) == 0 {
++		t.Skipf("no C-040 evidence in %s (set PQSAB_EVIDENCE)", dir)
 +	}
 +
 +	type stored struct {
@@ -6102,10 +6112,10 @@ index 0000000..35a0136
 \ No newline at end of file
 diff --git a/cmd/pqsab/receipts.go b/cmd/pqsab/receipts.go
 new file mode 100644
-index 0000000..44878b9
+index 0000000..e265cd6
 --- /dev/null
 +++ b/cmd/pqsab/receipts.go
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,73 @@
 +package main
 +
 +import (
@@ -6114,8 +6124,10 @@ index 0000000..44878b9
 +)
 +
 +// receiptFormInfo describes how one JSON-RPC receipt of a frame transaction encodes
-+// its frame gas. hegota-devnet-0 clients use four encodings for the same receipt
-+// (research/receipt-forms.md of the lifecycle repo, 17 December 2026):
++// its frame gas. Before the redeploy of 17 December 2026 the hegota-devnet-0 clients used
++// four encodings for the same receipt (research/receipt-forms.md of the lifecycle repo);
++// after it erigon and nimbus-el also answer combined and nimbus-el's top-level status is
++// right, so only combined and none are served (devnetDeployments in receipts_test.go):
 +//
 +//	combined  geth, nethermind, reth, ethrex: gasUsed = execution + state, with
 +//	          executionGasUsed and stateGasUsed siblings
@@ -6179,19 +6191,24 @@ index 0000000..44878b9
 +}
 diff --git a/cmd/pqsab/receipts_test.go b/cmd/pqsab/receipts_test.go
 new file mode 100644
-index 0000000..e25567b
+index 0000000..8611ed5
 --- /dev/null
 +++ b/cmd/pqsab/receipts_test.go
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,472 @@
 +package main
 +
 +import (
++	"bufio"
 +	"encoding/json"
++	"io/fs"
 +	"os"
 +	"path/filepath"
++	"regexp"
++	"sort"
 +	"strconv"
 +	"strings"
 +	"testing"
++	"time"
 +
 +	"github.com/ethpandaops/spamoor/txtypes"
 +)
@@ -6256,6 +6273,94 @@ index 0000000..e25567b
 +	return execution, state
 +}
 +
++// devnetDeployment is one state of the hegota-devnet-0 execution clients: the frame
++// receipt form each client served and the commit its web3_clientVersion named
++// (research/receipt-forms.md). Until and From bound the fetch times known to belong to
++// it; a zero value leaves that side open.
++type devnetDeployment struct {
++	Name           string
++	From, Until    time.Time
++	Versions       map[string]string // commit in web3_clientVersion
++	Forms          map[string]string
++	StatusMismatch map[string]bool // top-level status 0x0 while every frame status is 1
++}
++
++func utc(s string) time.Time {
++	t, err := time.Parse(time.RFC3339, s)
++	if err != nil {
++		panic(err)
++	}
++
++	return t
++}
++
++// devnetDeployments, oldest first. The redeploy of 17 December 2026 happened between
++// 13:53:49Z (start of the last stored run with pair and split receipts) and 17:55:44Z
++// (C-119, first per-client fetch with every client in the combined form). A fetch time
++// in that gap cannot be attributed and fails the test.
++var devnetDeployments = []devnetDeployment{
++	{
++		Name:  "until the redeploy of 17 Dec 2026 (C-040; versions read by C-072 at 12:33:13Z)",
++		Until: utc("2026-12-17T13:53:49Z"),
++		Versions: map[string]string{
++			"geth": "cdc57cb5", "nethermind": "21bb37f3", "reth": "0799c5a", "ethrex": "0972f6ab",
++			"erigon": "5b0d880c", "nimbusel": "2bf755e8", "besu": "fb840c4",
++		},
++		Forms: map[string]string{
++			"geth": "combined", "nethermind": "combined", "reth": "combined", "ethrex": "combined",
++			"erigon": "pair", "nimbusel": "split", "besu": "none",
++		},
++		StatusMismatch: map[string]bool{"nimbusel": true},
++	},
++	{
++		Name: "after the redeploy of 17 Dec 2026 (C-119, C-130)",
++		From: utc("2026-12-17T17:55:44Z"),
++		Versions: map[string]string{
++			"geth": "189a6185", "nethermind": "21bb37f3", "reth": "329a28b", "ethrex": "0972f6ab",
++			"erigon": "251ceb6c", "nimbusel": "26a0bc8a", "besu": "a11401a",
++		},
++		Forms: map[string]string{
++			"geth": "combined", "nethermind": "combined", "reth": "combined", "ethrex": "combined",
++			"erigon": "combined", "nimbusel": "combined", "besu": "none",
++		},
++		StatusMismatch: map[string]bool{},
++	},
++}
++
++// deploymentAt returns the deployment a fetch time belongs to, or nil inside the gap.
++func deploymentAt(at time.Time) *devnetDeployment {
++	for i := range devnetDeployments {
++		d := &devnetDeployments[i]
++		if (d.From.IsZero() || !at.Before(d.From)) && (d.Until.IsZero() || !at.After(d.Until)) {
++			return d
++		}
++	}
++
++	return nil
++}
++
++// runTime is the start time in a run folder name (20261217T135349Z-...).
++func runTime(dir string) (time.Time, bool) {
++	name := filepath.Base(dir)
++	if len(name) < 16 {
++		return time.Time{}, false
++	}
++
++	at, err := time.Parse("20060102T150405Z", name[:16])
++
++	return at, err == nil
++}
++
++func (d *devnetDeployment) allows(form string) bool {
++	for _, f := range d.Forms {
++		if f == form {
++			return true
++		}
++	}
++
++	return false
++}
++
 +// TestStoredReceiptForms decodes every frame receipt stored under runs/*/receipts with
 +// the decoder the run tool uses and compares each frame with the normalisation rule.
 +// No network, no key.
@@ -6266,6 +6371,7 @@ index 0000000..e25567b
 +	}
 +
 +	forms := map[string]int{}
++	perDeployment := map[string]int{}
 +	byHash := map[string][]*txtypes.FrameReceipt{}
 +	mismatches := 0
 +
@@ -6290,6 +6396,17 @@ index 0000000..e25567b
 +
 +		info := receiptForm(body)
 +		forms[info.Form]++
++
++		// The run tool kept the answer of whichever client served it, so a stored
++		// receipt must be in a form some client of its deployment served.
++		at, ok := runTime(filepath.Dir(filepath.Dir(path)))
++		if d := deploymentAt(at); !ok || d == nil {
++			t.Errorf("%s: run time %v is in no known deployment", path, at)
++		} else if !d.allows(info.Form) {
++			t.Errorf("%s: stored form %s, not served by any client %s", path, info.Form, d.Name)
++		} else {
++			perDeployment[d.Name]++
++		}
 +
 +		if info.StatusMismatch {
 +			mismatches++
@@ -6320,7 +6437,10 @@ index 0000000..e25567b
 +		byHash[strings.TrimSuffix(filepath.Base(path), ".json")] = extra.Frames
 +	}
 +
-+	t.Logf("frame receipts by form: %v; top-level status 0x0 with all frames 1: %d", forms, mismatches)
++	t.Logf("frame receipts by form: %v; top-level status 0x0 with all frames 1: %d; by deployment: %v", forms, mismatches, perDeployment)
++
++	t.Run("per-client answers", checkPerClientAnswers)
++	t.Run("client versions", checkClientVersions)
 +
 +	// The four stored combined receipts that carry state gas in a frame (C-040). Before
 +	// the decoder fix the tool recorded 361,090 and 554,039 as execution gas here.
@@ -6346,6 +6466,188 @@ index 0000000..e25567b
 +				want.hash, want.frame, got.ExecutionGas, got.StateGas, want.execution, want.state)
 +		}
 +	}
++}
++
++var perClientFile = regexp.MustCompile(`^(0x[0-9a-f]{64})\.([a-z]+)\.json$`)
++
++// checkPerClientAnswers checks every per-client answer stored under runs/ (any depth:
++// <run>/receipts-per-client/ of C-119 and <run>-receipt-forms-devnet/<source run>/ of
++// C-130) against the deployment of its fetch time: the form of that client, and the
++// top-level status flag. The C-040 evidence (PQSAB_EVIDENCE, else the copy in
++// research/evidence/C-040) has a date only and belongs to the first deployment.
++func checkPerClientAnswers(t *testing.T) {
++	type answer struct {
++		where, client string
++		at            time.Time
++		raw           json.RawMessage
++	}
++
++	answers := []answer{}
++
++	_ = filepath.WalkDir(runsDir(), func(path string, e fs.DirEntry, err error) error {
++		if err != nil || e.IsDir() {
++			return err
++		}
++
++		m := perClientFile.FindStringSubmatch(e.Name())
++		if m == nil {
++			return nil
++		}
++
++		var env struct {
++			Fetched string          `json:"fetched"`
++			Pin     string          `json:"pin"`
++			Error   string          `json:"error"`
++			Result  json.RawMessage `json:"result"`
++		}
++
++		body, err := os.ReadFile(path)
++		if err != nil || json.Unmarshal(body, &env) != nil {
++			t.Fatalf("%s: unreadable answer", path)
++		}
++
++		if env.Pin != "confirmed" || env.Error != "" {
++			t.Logf("%s: pin %q error %q, not counted", path, env.Pin, env.Error)
++
++			return nil
++		}
++
++		at, err := time.Parse(time.RFC3339, strings.SplitN(env.Fetched, ",", 2)[0])
++		if err != nil {
++			t.Fatalf("%s: fetched %q: %v", path, env.Fetched, err)
++		}
++
++		answers = append(answers, answer{path, m[2], at, env.Result})
++
++		return nil
++	})
++
++	evidence := os.Getenv("PQSAB_EVIDENCE")
++	if evidence == "" {
++		evidence = filepath.Join(runsDir(), "..", "research", "evidence", "C-040")
++	}
++
++	files, _ := filepath.Glob(filepath.Join(evidence, "0x*-*.json"))
++	for _, f := range files {
++		var env struct {
++			Response struct {
++				Result json.RawMessage `json:"result"`
++			} `json:"response"`
++		}
++
++		body, err := os.ReadFile(f)
++		if err != nil || json.Unmarshal(body, &env) != nil {
++			t.Fatalf("%s: unreadable evidence", f)
++		}
++
++		client := strings.TrimSuffix(strings.SplitN(filepath.Base(f), "-", 2)[1], ".json")
++		answers = append(answers, answer{f, client, devnetDeployments[0].Until, env.Response.Result})
++	}
++
++	if len(answers) == 0 {
++		t.Skip("no per-client answers")
++	}
++
++	counts := map[string]int{}
++
++	for _, a := range answers {
++		d := deploymentAt(a.at)
++		if d == nil {
++			t.Errorf("%s: fetched %s, in no known deployment (add one with the client versions of that time)", a.where, a.at.Format(time.RFC3339))
++
++			continue
++		}
++
++		want, ok := d.Forms[a.client]
++		if !ok {
++			t.Errorf("%s: client %s not in deployment %s", a.where, a.client, d.Name)
++
++			continue
++		}
++
++		info := receiptForm(a.raw)
++		if info.Form != want {
++			t.Errorf("%s: %s served form %s, want %s %s", a.where, a.client, info.Form, want, d.Name)
++		}
++
++		if info.StatusMismatch != d.StatusMismatch[a.client] {
++			t.Errorf("%s: %s top-level status 0x0 with all frames 1 = %v, want %v %s", a.where, a.client, info.StatusMismatch, d.StatusMismatch[a.client], d.Name)
++		}
++
++		counts[d.Name]++
++	}
++
++	names := make([]string, 0, len(counts))
++	for n := range counts {
++		names = append(names, n)
++	}
++
++	sort.Strings(names)
++
++	for _, n := range names {
++		t.Logf("%d per-client answers %s", counts[n], n)
++	}
++}
++
++// checkClientVersions reads every versions.tsv under runs/ (web3_clientVersion per client,
++// time in the first line) and checks that each client still names the commit of the
++// deployment of that time. A redeploy shows here first: a new versions.tsv with other
++// commits fails until a new deployment is added.
++func checkClientVersions(t *testing.T) {
++	paths, _ := filepath.Glob(filepath.Join(runsDir(), "*", "versions.tsv"))
++	if len(paths) == 0 {
++		t.Skip("no versions.tsv under runs/")
++	}
++
++	for _, path := range paths {
++		f, err := os.Open(path)
++		if err != nil {
++			t.Fatal(err)
++		}
++
++		sc := bufio.NewScanner(f)
++		var d *devnetDeployment
++		rows := 0
++
++		for sc.Scan() {
++			line := sc.Text()
++
++			if strings.HasPrefix(line, "#") {
++				if d == nil && strings.Contains(line, "web3_clientVersion") {
++					fields := strings.Fields(line)
++					at, err := time.Parse(time.RFC3339, fields[len(fields)-1])
++					if err != nil {
++						t.Fatalf("%s: header time: %v", path, err)
++					}
++
++					if d = deploymentAt(at); d == nil {
++						t.Errorf("%s: read at %s, in no known deployment", path, at.Format(time.RFC3339))
++					}
++				}
++
++				continue
++			}
++
++			cols := strings.Split(line, "\t")
++			if len(cols) < 2 || d == nil {
++				continue
++			}
++
++			rows++
++
++			if want := d.Versions[cols[0]]; want == "" || !strings.Contains(cols[1], want) {
++				t.Errorf("%s: %s is %q, deployment %s has %q", path, cols[0], cols[1], d.Name, want)
++			}
++		}
++
++		f.Close()
++
++		if d != nil && rows != len(d.Versions) {
++			t.Errorf("%s: %d clients, want %d", path, rows, len(d.Versions))
++		}
++	}
++
++	t.Logf("%d versions.tsv files match their deployment", len(paths))
 +}
 +
 +func TestReceiptForm(t *testing.T) {

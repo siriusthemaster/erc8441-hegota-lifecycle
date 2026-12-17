@@ -1,0 +1,80 @@
+{
+ "error": "",
+ "fetched": "2026-12-17T18:00:49Z, eth_getTransactionReceipt via https://rpc.hegota-devnet-0.ethpandaops.io with headers X-ERPC-Use-Upstream: *-nimbusel-1* and X-ERPC-Skip-Cache-Read: true",
+ "pin": "confirmed",
+ "result": {
+  "transactionHash": "0x1cbeecb0a42fb4fcede1243ca64f615a7880c2543d517113a32c97ad668e8287",
+  "transactionIndex": "0x1d",
+  "blockHash": "0x9f1f2642e0634d3376c40cf50c2d210ad3505b43f28256aca53cd883836f32aa",
+  "blockNumber": "0x544b",
+  "from": "0xb241d8c3c73987237176fd79801ea13091d8a44d",
+  "to": null,
+  "cumulativeGasUsed": "0x60fe46",
+  "effectiveGasPrice": "0x3b9aca07",
+  "gasUsed": "0x5fc60",
+  "contractAddress": null,
+  "logs": [
+   {
+    "removed": false,
+    "logIndex": "0x9",
+    "transactionIndex": "0x1d",
+    "transactionHash": "0x1cbeecb0a42fb4fcede1243ca64f615a7880c2543d517113a32c97ad668e8287",
+    "blockHash": "0x9f1f2642e0634d3376c40cf50c2d210ad3505b43f28256aca53cd883836f32aa",
+    "blockNumber": "0x544b",
+    "blockTimestamp": "0x6b23c704",
+    "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+    "data": "0x00000000000000000000000000000000000000000000000000a3b2e581df8000",
+    "topics": [
+     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+     "0x000000000000000000000000b241d8c3c73987237176fd79801ea13091d8a44d",
+     "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b"
+    ]
+   }
+  ],
+  "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000010000000000000000002000000000000000000000000000000000000010000000000000000000008000000000000000000000000000000000000000000000000000000000000000100000000000800000000000000000000000000000000004000000000002000000000008000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000",
+  "type": "0x6",
+  "status": "0x1",
+  "payer": "0xb241d8c3c73987237176fd79801ea13091d8a44d",
+  "frameReceipts": [
+   {
+    "status": "0x1",
+    "gasUsed": "0x5334",
+    "executionGasUsed": "0x5334",
+    "stateGasUsed": "0x0",
+    "logs": []
+   },
+   {
+    "status": "0x1",
+    "gasUsed": "0x185",
+    "executionGasUsed": "0x185",
+    "stateGasUsed": "0x0",
+    "logs": []
+   },
+   {
+    "status": "0x1",
+    "gasUsed": "0x3007",
+    "executionGasUsed": "0x3007",
+    "stateGasUsed": "0x0",
+    "logs": [
+     {
+      "removed": false,
+      "logIndex": "0x9",
+      "transactionIndex": "0x1d",
+      "transactionHash": "0x1cbeecb0a42fb4fcede1243ca64f615a7880c2543d517113a32c97ad668e8287",
+      "blockHash": "0x9f1f2642e0634d3376c40cf50c2d210ad3505b43f28256aca53cd883836f32aa",
+      "blockNumber": "0x544b",
+      "blockTimestamp": "0x6b23c704",
+      "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+      "data": "0x00000000000000000000000000000000000000000000000000a3b2e581df8000",
+      "topics": [
+       "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+       "0x000000000000000000000000b241d8c3c73987237176fd79801ea13091d8a44d",
+       "0x000000000000000000000000ca9e069b0cbdd9243d7a6f759f7a6b56436a3e8b"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "x-erpc-upstream": "https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io"
+}

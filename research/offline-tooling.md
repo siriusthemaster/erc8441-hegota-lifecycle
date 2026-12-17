@@ -26,7 +26,7 @@ Tests (local, no network: a local HTTP server plays the balancer):
 - `TestRefetchStoredRuns`: every stored frame receipt with frame receipts, served in the form each devnet-0 client used (combined, pair, split, none). Checks per tx: seven answers, the form per client, the upstream header, frames from geth, agreement, and frame gas equal to the stored receipt under the normalisation rule.
 - `TestRefetchDisagreement`: one client with other frame state gas, one with other tx `gasUsed`; both are reported.
 - `TestSendPathFallback`: default upstream, geth and nethermind answer in the besu form; the fallback returns the reth answer. All in besu form: no receipt.
-- `TestRefetchEvidence` (with `PQSAB_EVIDENCE` set to `research/evidence/C-040` of the C-040 branch): the 21 stored devnet-0 answers of C-040 (3 txs x 7 clients) agree; nimbus-el is flagged for top-level status 0x0.
+- `TestRefetchEvidence` (reads `research/evidence/C-040`, on this branch since C-130; `PQSAB_EVIDENCE` overrides it): the 21 stored devnet-0 answers of C-040 (3 txs x 7 clients) agree; nimbus-el is flagged for top-level status 0x0.
 
 ## T5: preflight
 
@@ -66,3 +66,7 @@ Live output (devnet), saved in `runs/`:
 | `20261217T175627Z-client-versions-devnet` | `web3_clientVersion` per client with the answering upstream |
 
 Receipt forms changed since C-040: erigon (was `pair`) and nimbus-el (was `split`, with top-level status 0x0) now answer in the combined form, and nimbus-el's top-level status is no longer flagged. besu still answers without frame receipts. The client versions differ from the C-072 health check of 12:33 UTC for geth (cdc57cb5 to 189a6185), besu (fb840c4 to a11401a), erigon (5b0d880c to 251ceb6c), reth (0799c5a to 329a28b) and nimbus-el (2bf755e8 to 26a0bc8a); nethermind and ethrex are unchanged. The stored receipts in `runs/*/receipts/` keep the form they were fetched in; the per-client tables of C-040 describe the clients as they were when C-040 fetched its evidence.
+
+## C-130: receipt forms after the redeploy (devnet)
+
+`RECEIPTS_OUT=<folder> ./bin/pqsab receipts runs/<run-dir>` writes the per-client answers to another folder than `runs/<run-dir>/receipts-per-client`, so that a later read of the same run does not overwrite an earlier one. A fresh read of three runs (16 frame txs x 7 clients, 17 Dec 2026 18:00 UTC, read only) is in `runs/20261217T180009Z-receipt-forms-devnet/`, with `web3_clientVersion` before and after. Result and the dated table next to the C-040 one: `research/receipt-forms.md`, table 2. `TestStoredReceiptForms` now checks stored receipts, per-client answers and `versions.tsv` files against the deployment of their time (`devnetDeployments`).
