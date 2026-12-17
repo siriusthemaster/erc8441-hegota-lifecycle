@@ -2611,12 +2611,164 @@ index 0000000..be147ad
 +func pendingNonceOf(addr common.Address) uint64 {
 +	return quantity(mustCall("eth_getTransactionCount", addr.Hex(), "pending")).Uint64()
 +}
+diff --git a/cmd/pqsab/c042.go b/cmd/pqsab/c042.go
+new file mode 100644
+index 0000000..50ce327
+--- /dev/null
++++ b/cmd/pqsab/c042.go
+@@ -0,0 +1,146 @@
++// Warm access split (command `run11`, reports/claude-c/C-022.md open point 3). In run6 the
++// SENDER frame `run(NONE)` cost 11,941 execution gas when an earlier frame of the same
++// transaction had called the account (`run(TSTORE)`), against 17,741 when nothing ran
++// before it: 5,800 less, because EIP-8141 shares the warm and cold journal across frames.
++// This run splits the 5,800 by what is warm when the measured frame starts. A helper
++// contract (`BALANCE(calldata[0:32])`) called from a DEFAULT frame warms one address
++// without running or loading its code. Variants, each repeated, measured frame last:
++//
++//	cold      nothing before the measured frame (control)
++//	account   helper warms the account address only
++//	fixture   helper warms the delegation target (the fixture) only
++//	both      helper warms the account, then the fixture, in two DEFAULT frames
++//	tstore    SENDER `run(TSTORE)` before it, the run6 shape (frame 2 and frame 3)
++//
++// The reading compares the measured frame's execution gas and the fixture's own `gas1`
++// (first ecRecover) between the variants.
++package main
++
++import (
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"path/filepath"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// toucherInit deploys runtime 0x5f353100: PUSH0 CALLDATALOAD BALANCE STOP.
++var toucherInit = common.FromHex("0x635f3531005f526004601cf3")
++
++type warmRow struct {
++	Variant   string `json:"variant"`
++	Repeat    int    `json:"repeat"`
++	Tx        string `json:"tx"`
++	Block     uint64 `json:"block"`
++	GasUsed   uint64 `json:"gasUsed"`
++	FrameExec int    `json:"measuredFrameExecution"`
++	Gas1      uint64 `json:"fixtureGas1"`
++	Gas2      uint64 `json:"fixtureGas2"`
++	PreExec   []int  `json:"warmingFramesExecution"`
++	First     string `json:"firstEcRecover"`
++}
++
++func cmdRun11() {
++	r := newRunner("-warm-split")
++	key, account, fixture := r.vouchAccount()
++	logf("run %s  funder %s  account %s  fixture %s", r.rep.RunID, r.funder.Hex(), account.Hex(), fixture.Hex())
++
++	toucher, _ := r.create("setup", "deploy-toucher", toucherInit, new(big.Int), envUint("TOUCHER_GAS", 400_000))
++	r.check(string(codeOf(toucher)) == string(common.FromHex("0x5f353100")), "toucher %s runtime is 0x5f353100 (BALANCE of calldata word)", toucher.Hex())
++	r.rep.Outputs["toucher"] = toucher.Hex()
++
++	frameGas := envUint("VOUCH_FRAME_GAS", 120_000)
++	touch := func(addr common.Address) *txtypes.Frame {
++		return txtypes.PostOpFrame(toucher, common.LeftPadBytes(addr.Bytes(), 32), txtypes.FrameLimits{Execution: 30_000})
++	}
++	measuredFrame := func(in []byte) *txtypes.Frame {
++		return txtypes.UserOpFrame(&account, nil, runCall(variantNone, in), txtypes.FrameLimits{Execution: frameGas})
++	}
++
++	variants := []struct {
++		name  string
++		pre   func(in []byte) ([]*txtypes.Frame, []string)
++		count int // Measured events expected
++	}{
++		{"cold", func([]byte) ([]*txtypes.Frame, []string) { return nil, nil }, 1},
++		{"account", func([]byte) ([]*txtypes.Frame, []string) {
++			return []*txtypes.Frame{touch(account)}, []string{"touch-account"}
++		}, 1},
++		{"fixture", func([]byte) ([]*txtypes.Frame, []string) {
++			return []*txtypes.Frame{touch(fixture)}, []string{"touch-fixture"}
++		}, 1},
++		{"both", func([]byte) ([]*txtypes.Frame, []string) {
++			return []*txtypes.Frame{touch(account), touch(fixture)}, []string{"touch-account", "touch-fixture"}
++		}, 1},
++		{"tstore", func(in []byte) ([]*txtypes.Frame, []string) {
++			return []*txtypes.Frame{txtypes.UserOpFrame(&account, nil, runCall(variantTstore, in), txtypes.FrameLimits{Execution: frameGas})}, []string{"sender-tstore"}
++		}, 2},
++	}
++
++	repeats := int(envUint("REPEATS", 3))
++
++	var rows []warmRow
++
++	for rep := 1; rep <= repeats; rep++ {
++		for _, v := range variants {
++			name := fmt.Sprintf("%s-%d", v.name, rep)
++			in := vouchInput("c-042 "+r.rep.RunID+" "+name, key)
++
++			frames, kinds := r.funderPrefix()
++			pre, preKinds := v.pre(in)
++			frames = append(append(frames, pre...), measuredFrame(in))
++			kinds = append(append(kinds, preKinds...), "measured")
++
++			row := r.frameTxOf(r.funderKey, name, frames, kinds, 5*time.Minute)
++			r.check(row.framesOK(), "%s: included with all frame statuses 1", name)
++
++			if !row.framesOK() {
++				continue
++			}
++
++			m := readMeasured(filepath.Join(r.dir, "receipts", row.Hash+".json"), account)
++			r.check(len(m) == v.count, "%s: %d Measured events (want %d)", name, len(m), v.count)
++
++			if len(m) != v.count {
++				continue
++			}
++
++			last := m[len(m)-1]
++			w := warmRow{
++				Variant: v.name, Repeat: rep, Tx: row.Hash, Block: row.Block, GasUsed: row.GasUsed,
++				FrameExec: *row.Frames[len(row.Frames)-1].UsedExec, Gas1: last.Gas1, Gas2: last.Gas2, First: last.First,
++			}
++
++			for i := 2; i < len(row.Frames)-1; i++ {
++				w.PreExec = append(w.PreExec, *row.Frames[i].UsedExec)
++			}
++
++			rows = append(rows, w)
++			r.info("%s: measured frame %d execution gas, fixture gas1 %d gas2 %d, ecRecover %s; warming frames %v", name, w.FrameExec, w.Gas1, w.Gas2, w.First, w.PreExec)
++		}
++	}
++
++	// Per variant: the measured frame's execution gas, and its difference to cold.
++	byVariant := map[string][]int{}
++	for _, w := range rows {
++		byVariant[w.Variant] = append(byVariant[w.Variant], w.FrameExec)
++	}
++
++	for _, v := range variants {
++		xs := byVariant[v.name]
++		if len(xs) == 0 || len(byVariant["cold"]) == 0 {
++			continue
++		}
++
++		r.info("%s: measured frame execution %v; cold minus %s = %d (first repeat)", v.name, xs, v.name, byVariant["cold"][0]-xs[0])
++	}
++
++	body, _ := json.MarshalIndent(rows, "", "  ")
++	r.save("warm.json", append(body, '\n'))
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..617e50e
+index 0000000..cda6a52
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1032 @@
+@@ -0,0 +1,1034 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -3643,10 +3795,12 @@ index 0000000..617e50e
 +		cmdRun9()
 +	case len(os.Args) == 2 && os.Args[1] == "run10":
 +		cmdRun10()
++	case len(os.Args) == 2 && os.Args[1] == "run11":
++		cmdRun11()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex

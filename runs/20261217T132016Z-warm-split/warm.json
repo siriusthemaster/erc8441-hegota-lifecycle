@@ -1,0 +1,209 @@
+[
+  {
+    "variant": "cold",
+    "repeat": 1,
+    "tx": "0xf4fa4776c65892ca39d2a9aaa3c131c5b7f9ab1774d2327906314e1a92b35a87",
+    "block": 22147,
+    "gasUsed": 42016,
+    "measuredFrameExecution": 17741,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": null,
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "account",
+    "repeat": 1,
+    "tx": "0xc4e86cef1678a9e2a985b251c08bb27902310240f26cf76fc4852e1535a997de",
+    "block": 22148,
+    "gasUsed": 46112,
+    "measuredFrameExecution": 14841,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "fixture",
+    "repeat": 1,
+    "tx": "0xd6fa9d3f4d4ff2620ebd488d833c2c60788b6deffb41803e30e87601a049edcd",
+    "block": 22149,
+    "gasUsed": 46112,
+    "measuredFrameExecution": 14841,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "both",
+    "repeat": 1,
+    "tx": "0x812d7104703a4c47a2b1aa90b8c96d8384d85ac7cac462943835b13f7851144b",
+    "block": 22150,
+    "gasUsed": 50208,
+    "measuredFrameExecution": 11941,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005,
+      3105
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "tstore",
+    "repeat": 1,
+    "tx": "0x79ab9101ea3283d0c3308fea829a0891aa4b634ca7c2bb26087085eaae6cecb3",
+    "block": 22151,
+    "gasUsed": 60960,
+    "measuredFrameExecution": 11941,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      18074
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "cold",
+    "repeat": 2,
+    "tx": "0xebc7a2a7ad99d4e38104455d405fb6c11e33fd2778777496d916874a3f7e03ac",
+    "block": 22152,
+    "gasUsed": 42016,
+    "measuredFrameExecution": 17741,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": null,
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "account",
+    "repeat": 2,
+    "tx": "0xf086eec71bf59083c1ed739536230074362dabb5dc419325953904a9a539db2a",
+    "block": 22153,
+    "gasUsed": 46112,
+    "measuredFrameExecution": 14841,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "fixture",
+    "repeat": 2,
+    "tx": "0x16fa8b67ff0e6d94cb7654faf320592f81a8a16f58c96abd5c96f9125dee0f1f",
+    "block": 22154,
+    "gasUsed": 46112,
+    "measuredFrameExecution": 14841,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "both",
+    "repeat": 2,
+    "tx": "0xd8d97cf2ae77ae7c5210116b9b994c100f77b57970547e01915214f0006b5595",
+    "block": 22155,
+    "gasUsed": 50208,
+    "measuredFrameExecution": 11941,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005,
+      3105
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "tstore",
+    "repeat": 2,
+    "tx": "0x3e16343d364fd1d4012064dd6e1a199aeccb4705710a19cfb38a6cafc4ad175d",
+    "block": 22156,
+    "gasUsed": 60960,
+    "measuredFrameExecution": 11941,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      18074
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "cold",
+    "repeat": 3,
+    "tx": "0x3594f35b1c225cb96e693a108396793371860d62204d8e09fb58878824e4bb6b",
+    "block": 22157,
+    "gasUsed": 42016,
+    "measuredFrameExecution": 17741,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": null,
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "account",
+    "repeat": 3,
+    "tx": "0xe15b5e73ee5e2dda63e0a515d0774423b6f31f39cd9f5a9fd15c1fa2ad242e91",
+    "block": 22158,
+    "gasUsed": 46112,
+    "measuredFrameExecution": 14841,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "fixture",
+    "repeat": 3,
+    "tx": "0x69a61454eb099280b1c73036e12318e435e0c140381b83eb9bcc024198386682",
+    "block": 22159,
+    "gasUsed": 46112,
+    "measuredFrameExecution": 14841,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "both",
+    "repeat": 3,
+    "tx": "0x20935fe13523fe4d782569c80ddcc29371d6d4d95d8399090aac69cb9fe38fae",
+    "block": 22160,
+    "gasUsed": 50208,
+    "measuredFrameExecution": 11941,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      6005,
+      3105
+    ],
+    "firstEcRecover": "empty"
+  },
+  {
+    "variant": "tstore",
+    "repeat": 3,
+    "tx": "0xd304606feb4e07732f1f2d8a7e8c9efc583a21e5610f4154e99b46f5af214ded",
+    "block": 22161,
+    "gasUsed": 60960,
+    "measuredFrameExecution": 11941,
+    "fixtureGas1": 3325,
+    "fixtureGas2": 3325,
+    "warmingFramesExecution": [
+      18074
+    ],
+    "firstEcRecover": "empty"
+  }
+]

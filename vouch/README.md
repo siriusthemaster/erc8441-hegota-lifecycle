@@ -37,6 +37,7 @@ hegota-devnet-0 (chain 705632405, 17 Dec 2026) implements the TSTORE rule. It do
 | withdraw the vouch | one more TSTORE; the transaction with it used 313 gas more (devnet, two receipts with different input bytes) | not possible |
 | `ecRecover` of a vouched signature (the account is warm) | 3,325 devnet (3,200 by the EIP, plus the fixture's call handling) | same lookup, "adds no gas" by the PR; not measured |
 | `ecRecover`, recovered account cold | 6,225 devnet, with or without code | unchanged by the PR |
+| a frame calling the account after another frame warmed it | 5,800 less execution gas: 2,900 for the account address, 2,900 for its delegation target (devnet, run `runs/20261217T132016Z-warm-split`, three repeats) | same |
 | a call to `0x12` today | cold 3,025 devnet, 2,625 local; warm 125 devnet, 125 local | |
 
 The 125 is a warm `CALL` to `0x12` with 128 bytes of input, measured on the devnet where `0x12` is still an empty account (variant `VOUCH_WARM`). A precompile is always warm, so a `VOUCH` call should cost that plus `VOUCH_GAS`: 225. That number is PAPER until a client implements the precompile. The local model at `0x12` used 745 gas warm; that is the cost of its Solidity code and says nothing about the precompile.

@@ -37,6 +37,7 @@ Layouts sent:
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-verify-default  # EIP-8151 TSTORE vouch read from DEFAULT frames and a VERIFY (pay) frame, writes runs/<id>-vouch-verify-default/
+./run.sh warm-split            # split of the 5,800 gas warm access saving of section 12, writes runs/<id>-warm-split/
 ./run.sh vouch-frames          # EIP-8151 TSTORE vouch across frames of a frame transaction, writes runs/<id>-vouch-frames/
 ```
 
@@ -58,6 +59,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T124431Z-vouch-verify-default` | `./run.sh vouch-verify-default` (17 Dec) | 12:44:31 | 21967 to 22001 | 16 PASS, 2 FAIL (the two VERIFY sends, not included) |
 | `runs/20261217T125345Z-vouch-verify-default` | `VERIFY_ONLY=1 ./run.sh vouch-verify-default` (17 Dec) | 12:53:45 | 22013 to 22056 | 4 PASS, 0 FAIL; VERIFY send not included |
 | `runs/20261217T130428Z-vouch-verify-default` | `VERIFY_ONLY=1 VERIFY_WAIT_S=180 ./run.sh vouch-verify-default` (17 Dec) | 13:04:28 | 22067 to 22123 | 8 PASS, 0 FAIL; VERIFY sends not included |
+| `runs/20261217T132016Z-warm-split` | `./run.sh warm-split` (17 Dec) | 13:20:16 | 22146 to 22161 | 33 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -394,3 +396,23 @@ Why this is not a result: no probe-paid transaction was included in seven sends,
 After each run the probes were emptied to the funder (five withdrawals, 15,137 gas each, listed in the run reports); a send whose probe is empty fails revalidation. The senders of the first two runs showed latest = pending nonce 0 afterwards; one sender of the third run still showed a pending send right after the run (`0x878cD4201318Cbc5dEBc1c872a5CB9288Cc5DFb7`, nonce 0); it holds 10^12 wei and its probe is empty, so the send cannot pay.
 
 Limits: one run of the DEFAULT cases, one account, one fixture build. The tool in the repo is the one of the second and third attempts (one probe and one sender per case, the failing expectation first, waits set by `VERIFY_WAIT_S`); the first attempt used one probe and one sender for all three cases.
+
+## 17. Split of the warm access saving between frames (devnet, 17 December 2026)
+
+Run `runs/20261217T132016Z-warm-split`, command `./run.sh warm-split` (`pqsab run11`), blocks 22146 to 22161, 33 PASS, 0 FAIL. In section 12 the `SENDER` frame `run(NONE)` used 11,941 execution gas after a `run(TSTORE)` frame of the same transaction and 17,741 with nothing before it: 5,800 less, because EIP-8141 shares the warm/cold journal across frames. This run splits the 5,800 by what is warm when the measured frame starts.
+
+Method: funder EOA frame transactions (`proof` secp256k1, `self_verify`), optional warming frames, then the measured `SENDER` frame `run(NONE)` to the account `0xDe8dB0133bE401A9B575BB749833537a72343E45` (`0xef0101 || fixture 0x2554385808112ABf01a534a1071E360657C1Ca86`, section 12). Warming frames are `DEFAULT` frames to a 4 byte helper `0x2c7031342c39dd54eF58D3912D3DD68a9fd04066` (deployed in this run, `0x5f353100` = `BALANCE(calldata[0:32])`, setup tx `0x9940354b32f099bac0d9927af347d6b92cf296cdcabfd05a60132b57ee756a26`), which warms one address without loading or running its code. Five variants, interleaved, three repeats each.
+
+| variant | warm when the measured frame starts | warming frames, execution | measured frame execution (3 of 3) | cold minus variant | tx gas used | txs |
+|---|---|---|---:|---:|---:|---|
+| cold | nothing (control) | | 17,741 | 0 | 42,016 | `0xf4fa4776...`, `0xebc7a2a7...`, `0x3594f35b...` |
+| account | account address | 6,005 | 14,841 | 2,900 | 46,112 | `0xc4e86cef...`, `0xf086eec7...`, `0xe15b5e73...` |
+| fixture | delegation target (fixture) | 6,005 | 14,841 | 2,900 | 46,112 | `0xd6fa9d3f...`, `0x16fa8b67...`, `0x69a61454...` |
+| both | account and fixture | 6,005 + 3,105 | 11,941 | 5,800 | 50,208 | `0x812d7104...`, `0xd8d97cf2...`, `0x20935fe1...` |
+| tstore | `run(TSTORE)` frame before (section 12 shape) | 18,074 | 11,941 | 5,800 | 60,960 | `0x79ab9101...`, `0x3e16343d...`, `0xd304606f...` |
+
+Full hashes are in the run's `report.md` and `warm.json`. The fixture's own `ecRecover` gas (`gas1`, `gas2`) was 3,325 in every variant: the recovered account is the frame target and already warm when the code runs.
+
+Reading (devnet, with PAPER arithmetic): the 5,800 is two equal parts of 2,900. One part is the measured frame's entry charge for its target, the account address; the other is the charge for resolving its EIP-7702 style delegation to the fixture. Each is the difference between a cold and a warm account access on this devnet, 3,000 - 100 = 2,900 (the helper frames show the same 3,000: the first one pays 6,005 for its own cold entry plus a cold `BALANCE`, the second 3,105 for a warm entry plus a cold `BALANCE`). Between the frames of section 12, frame 2 pays both cold charges (its 18,074 includes them) and frame 3 pays neither; warming either address alone moves exactly half. No storage slot or other access contributes.
+
+Limits: one run, one account and fixture, one day; the cold access price (3,000) is this devnet's and can change with the next devnet.
