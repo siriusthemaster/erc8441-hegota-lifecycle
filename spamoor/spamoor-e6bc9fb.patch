@@ -4764,6 +4764,125 @@ index 0000000..2a88627
 +		t.Errorf("explorer check: failed %v", failed(p))
 +	}
 +}
+diff --git a/cmd/pqsab/c110_test.go b/cmd/pqsab/c110_test.go
+new file mode 100644
+index 0000000..6b67993
+--- /dev/null
++++ b/cmd/pqsab/c110_test.go
+@@ -0,0 +1,113 @@
++package main
++
++import (
++	"encoding/json"
++	"os"
++	"path/filepath"
++	"testing"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// TestStoredReportsMatchReceipts checks every stored runs/*/report.json against the
++// receipts stored next to it: each frame's usedExecution and usedState must equal what
++// the tool's decoder reads from runs/<run>/receipts/<hash>.json, and prefixUsedExecution
++// must be the sum of the decoded execution gas over the prefix frames. Before C-110 the
++// reports written with the old decoder held the combined value (execution plus state)
++// as execution gas for combined form receipts. No network, no key.
++func TestStoredReportsMatchReceipts(t *testing.T) {
++	paths, err := filepath.Glob(filepath.Join(runsDir(), "*", "report.json"))
++	if err != nil || len(paths) == 0 {
++		t.Skipf("no stored reports under %s", runsDir())
++	}
++
++	frames, txs := 0, 0
++
++	for _, path := range paths {
++		body, err := os.ReadFile(path)
++		if err != nil {
++			t.Fatal(err)
++		}
++
++		var rep struct {
++			Txs []struct {
++				Hash       string `json:"hash"`
++				PrefixLen  int    `json:"prefixFrames"`
++				PrefixUsed uint64 `json:"prefixUsedExecution"`
++				Frames     []struct {
++					Index     int     `json:"index"`
++					UsedExec  *uint64 `json:"usedExecution"`
++					UsedState *uint64 `json:"usedState"`
++				} `json:"frames"`
++			} `json:"txs"`
++		}
++
++		// The first lifecycle run and the TypeScript vouch run use other layouts.
++		if json.Unmarshal(body, &rep) != nil {
++			continue
++		}
++
++		run := filepath.Base(filepath.Dir(path))
++
++		for _, tx := range rep.Txs {
++			if tx.Hash == "" || len(tx.Frames) == 0 || tx.Frames[0].UsedExec == nil {
++				continue
++			}
++
++			raw, err := os.ReadFile(filepath.Join(filepath.Dir(path), "receipts", tx.Hash+".json"))
++			if err != nil {
++				t.Errorf("%s %s: frame values recorded but no stored receipt: %v", run, tx.Hash, err)
++
++				continue
++			}
++
++			var decoded txtypes.Receipt
++			if err := json.Unmarshal(raw, &decoded); err != nil {
++				t.Fatalf("%s %s: decode: %v", run, tx.Hash, err)
++			}
++
++			extra := decoded.FrameExtra()
++			if extra == nil || len(extra.Frames) != len(tx.Frames) {
++				t.Errorf("%s %s: %d frames in the report, receipt frames not decoded", run, tx.Hash, len(tx.Frames))
++
++				continue
++			}
++
++			txs++
++
++			var prefix uint64
++
++			for i, f := range tx.Frames {
++				got := extra.Frames[f.Index]
++				if i < tx.PrefixLen {
++					prefix += got.ExecutionGas
++				}
++
++				frames++
++
++				if *f.UsedExec != got.ExecutionGas || f.UsedState == nil || *f.UsedState != got.StateGas {
++					t.Errorf("%s %s frame %d: report {execution %d, state %v}, receipt {execution %d, state %d}",
++						run, tx.Hash, f.Index, *f.UsedExec, deref(f.UsedState), got.ExecutionGas, got.StateGas)
++				}
++			}
++
++			if tx.PrefixLen > 0 && tx.PrefixUsed != prefix {
++				t.Errorf("%s %s: report prefixUsedExecution %d, receipt prefix sum %d", run, tx.Hash, tx.PrefixUsed, prefix)
++			}
++		}
++	}
++
++	if txs == 0 {
++		t.Fatalf("no report rows with frame values under %s", runsDir())
++	}
++
++	t.Logf("%d report rows, %d frames compared with the stored receipts", txs, frames)
++}
++
++func deref(v *uint64) any {
++	if v == nil {
++		return nil
++	}
++
++	return *v
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
 index 0000000..68e517f

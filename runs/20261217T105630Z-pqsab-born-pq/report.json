@@ -49,7 +49,7 @@
       "prefixFrames": 3,
       "prefixLimitExecution": 43588,
       "prefixLimitState": 345780,
-      "prefixUsedExecution": 382779,
+      "prefixUsedExecution": 36999,
       "frames": [
         {
           "index": 0,
@@ -72,7 +72,7 @@
           "limitExecution": 16288,
           "limitState": 345780,
           "status": 1,
-          "usedExecution": 361090,
+          "usedExecution": 15310,
           "usedState": 345780
         },
         {
@@ -341,5 +341,13 @@
     "INFO b1-3: sender pays 566718 gas, recipient pays 392288 gas, together 959006",
     "INFO b1-3: sender pays 362118 more gas than the B0 transfer, recipient pays 365428 less than the B0 first spend, total difference -3310",
     "INFO B1 payment gas 566718; new account plus code state gas by EIP-8037 arithmetic 183600 + 345780 = 529380"
-  ]
+  ],
+  "corrections": {
+    "row": "C-110",
+    "note": "Corrected offline from the stored receipts in receipts/ (unchanged). The run tool's decoder before the C-097 fix recorded a combined form frame gasUsed (execution plus state) as execution gas. Rule: execution = executionGasUsed if present, else gasUsed[0] if a list, else gasUsed; state = stateGasUsed, else gasUsed[1]. Transaction gasUsed, state gas, limits and statuses were right and are unchanged.",
+    "changes": [
+      "b0-control first-spend `0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a` frame 1 (deploy): execution used 361090 -\u003e 15310. The receipt is in the combined form: frame gasUsed 361090 = executionGasUsed 15310 + stateGasUsed 345780. The old value was the frame gasUsed.",
+      "b0-control first-spend `0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a`: validation prefix execution used 382779 -\u003e 36999 (sum of the corrected frame execution gas over the 3 prefix frames)."
+    ]
+  }
 }

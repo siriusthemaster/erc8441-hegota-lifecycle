@@ -12,7 +12,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 |---|---|---|---|---:|---:|---:|---:|---|
 | unfunded | factory-call | 0x6 | true | 16525 | 572164 | 28100 | 3200 | [0x12963a26ece30cd8199c15a19aeeef8f254eaabc060212b29a14a971e0526457](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x12963a26ece30cd8199c15a19aeeef8f254eaabc060212b29a14a971e0526457) |
 | funded | fund-output | 0x2 | true | 16526 | 204600 |  |  | [0x9b6b15111e619e271ea94c745399623f1154b8107af26f34b4a02880a5725f6a](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x9b6b15111e619e271ea94c745399623f1154b8107af26f34b4a02880a5725f6a) |
-| funded | first-spend | 0x6 | true | 16527 | 757716 | 43588 | 382779 | [0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396) |
+| funded | first-spend | 0x6 | true | 16527 | 757716 | 43588 | 36999 | [0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396) |
 | cap-100000 | fund-output | 0x2 | true | 16528 | 204600 |  |  | [0x76af25c95f06db95b878a2790df487843b2bbf71b05e4f3958f372f08369234e](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x76af25c95f06db95b878a2790df487843b2bbf71b05e4f3958f372f08369234e) |
 | cap-100000 | first-spend | 0x6 | true | 16529 | 757780 | 100000 | 36999 | [0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed) |
 | cap-100001 | fund-output | 0x2 | true | 16530 | 204600 |  |  | [0xf1d3b420817294f8bcff93ef3970277164f0e106502145b40ab85a47e1400659](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xf1d3b420817294f8bcff93ef3970277164f0e106502145b40ab85a47e1400659) |
@@ -30,7 +30,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 | unfunded | 1 | self_verify | VERIFY | 0 | 1 | 100 | 25000 | 0 | 0 |
 | unfunded | 2 | factory-call | DEFAULT | 269 | 1 | 15310 | 400000 | 529380 | 529380 |
 | funded | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
-| funded | 1 | deploy | DEFAULT | 269 | 1 | 361090 | 16288 | 345780 | 500000 |
+| funded | 1 | deploy | DEFAULT | 269 | 1 | 15310 | 16288 | 345780 | 500000 |
 | funded | 2 | self_verify | VERIFY | 52 | 1 | 389 | 6000 | 0 | 0 |
 | funded | 3 | user_op | SENDER | 84 | 1 | 12295 | 60000 | 0 | 0 |
 | cap-100000 | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
@@ -76,7 +76,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 - PASS funded: first spend included with all frame statuses 1 (prefix execution limit 43588)
 - PASS funded: code at the output equals the expected runtime code
 - PASS funded: deploy frame state gas 345780 equals 226 code bytes x 1530 = 345780 (no account charge, the output held ETH)
-- PASS funded: validation prefix execution limits 43588 (used 382779) against the 100,000 cap
+- PASS funded: validation prefix execution limits 43588 (used 36999) against the 100,000 cap
 - PASS cap-100000: code at the output equals the expected runtime code
 - PASS cap-100000: deploy frame state gas 345780 equals 226 code bytes x 1530 = 345780 (no account charge, the output held ETH)
 - INFO cap-100000: prefix execution limit 100000, included=true, send answer: {"jsonrpc":"2.0","id":1,"result":"0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed"}
@@ -92,3 +92,10 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 - cap-100001: 0x7718C506A4B25ddfA3E70F876b2541F22EE83622
 - cap-300000: 0x0356C6ba7eCF5009c12E7Ee4468A235da2787c02
 - cap-300001: 0x85a1a08d1b9Fd2E48814a6DB20E05B578792dCd4
+
+## Corrections (C-110)
+
+These values were corrected offline from the stored receipts in `receipts/` (unchanged). The run tool's decoder before the C-097 fix recorded a combined form frame gasUsed (execution plus state) as execution gas. Transaction gas used, state gas, limits and statuses were right and are unchanged.
+
+- funded first-spend `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396` frame 1 (deploy): execution used 361090 -> 15310. The receipt is in the combined form: frame gasUsed 361090 = executionGasUsed 15310 + stateGasUsed 345780. The old value was the frame gasUsed.
+- funded first-spend `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396`: validation prefix execution used 382779 -> 36999 (sum of the corrected frame execution gas over the 3 prefix frames).

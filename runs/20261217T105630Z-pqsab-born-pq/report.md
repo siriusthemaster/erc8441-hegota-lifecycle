@@ -11,7 +11,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 | case | step | type | included | block | gas used | prefix exec limit | prefix exec used | tx |
 |---|---|---|---|---:|---:|---:|---:|---|
 | b0-control | pay-transfer | 0x2 | true | 21427 | 204600 |  |  | [0x5c3fbaf6eb122def3787b6c343295a1bb3b1a5d53ae47b5f0bc37cbcbd1320e7](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x5c3fbaf6eb122def3787b6c343295a1bb3b1a5d53ae47b5f0bc37cbcbd1320e7) |
-| b0-control | first-spend | 0x6 | true | 21428 | 757716 | 43588 | 382779 | [0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a) |
+| b0-control | first-spend | 0x6 | true | 21428 | 757716 | 43588 | 36999 | [0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a) |
 | b1-1 | pay-born-pq | 0x2 | true | 21429 | 566706 |  |  | [0xdb81e373980553b2c20488b87991047c8f089577b3bdd58c50d41ad35599f541](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xdb81e373980553b2c20488b87991047c8f089577b3bdd58c50d41ad35599f541) |
 | b1-1 | first-spend | 0x6 | true | 21431 | 392288 | 27300 | 21689 | [0x9db880c41a6ef00a8957c96be69dff205fe863db62e1c2e478ed1ab216e3691e](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x9db880c41a6ef00a8957c96be69dff205fe863db62e1c2e478ed1ab216e3691e) |
 | b1-2 | pay-born-pq | 0x2 | true | 21432 | 566706 |  |  | [0x7307ff3523860bde1875356fa1214a14fe3e6c22dbbe09bb768362fdafe79da8](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x7307ff3523860bde1875356fa1214a14fe3e6c22dbbe09bb768362fdafe79da8) |
@@ -24,7 +24,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 | case | frame | kind | mode | data bytes | status | execution used | execution limit | state used | state limit |
 |---|---:|---|---|---:|---:|---:|---:|---:|---:|
 | b0-control | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
-| b0-control | 1 | deploy | DEFAULT | 269 | 1 | 361090 | 16288 | 345780 | 345780 |
+| b0-control | 1 | deploy | DEFAULT | 269 | 1 | 15310 | 16288 | 345780 | 345780 |
 | b0-control | 2 | self_verify | VERIFY | 52 | 1 | 389 | 6000 | 0 | 0 |
 | b0-control | 3 | user_op | SENDER | 84 | 1 | 12295 | 60000 | 0 | 0 |
 | b1-1 | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
@@ -86,3 +86,10 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 - b1-1: 0x53CAF8FB47e58Eb992230BECe41E63E76144eaD5
 - b1-2: 0xcf435bFDAE2b552e2ba38105e72845Ee57728771
 - b1-3: 0xAf2880278375f88163b2eA4907F55Ce690b37312
+
+## Corrections (C-110)
+
+These values were corrected offline from the stored receipts in `receipts/` (unchanged). The run tool's decoder before the C-097 fix recorded a combined form frame gasUsed (execution plus state) as execution gas. Transaction gas used, state gas, limits and statuses were right and are unchanged.
+
+- b0-control first-spend `0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a` frame 1 (deploy): execution used 361090 -> 15310. The receipt is in the combined form: frame gasUsed 361090 = executionGasUsed 15310 + stateGasUsed 345780. The old value was the frame gasUsed.
+- b0-control first-spend `0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a`: validation prefix execution used 382779 -> 36999 (sum of the corrected frame execution gas over the 3 prefix frames).

@@ -314,7 +314,7 @@
           "limitExecution": 120000,
           "limitState": 529380,
           "status": 1,
-          "usedExecution": 554039,
+          "usedExecution": 24659,
           "usedState": 529380
         }
       ]
@@ -542,7 +542,7 @@
           "limitExecution": 120000,
           "limitState": 529380,
           "status": 1,
-          "usedExecution": 554039,
+          "usedExecution": 24659,
           "usedState": 529380
         }
       ]
@@ -821,5 +821,13 @@
     "PASS hop-3: sweep-back carries only leanSPHINCS proof frames (no secp256k1)",
     "PASS root: sweep-back [proof self_verify user_op] with nonce 4 included with all frame statuses 1",
     "PASS root: sweep-back carries only leanSPHINCS proof frames (no secp256k1)"
-  ]
+  ],
+  "corrections": {
+    "row": "C-110",
+    "note": "Corrected offline from the stored receipts in receipts/ (unchanged). The run tool's decoder before the C-097 fix recorded a combined form frame gasUsed (execution plus state) as execution gas. Rule: execution = executionGasUsed if present, else gasUsed[0] if a list, else gasUsed; state = stateGasUsed, else gasUsed[1]. Transaction gasUsed, state gas, limits and statuses were right and are unchanged.",
+    "changes": [
+      "hop-2 root-pays-hop `0xd2baba6678c63df66b181549fe73d9a98e94cc2470da7b7aa84b0570015af56b` frame 2 (user_op): execution used 554039 -\u003e 24659. The receipt is in the combined form: frame gasUsed 554039 = executionGasUsed 24659 + stateGasUsed 529380. The old value was the frame gasUsed.",
+      "hop-3 root-pays-hop `0x574a646d5d848f886727f1b0ba79d50420327eaed61664f144d0c802054054c7` frame 2 (user_op): execution used 554039 -\u003e 24659. The receipt is in the combined form: frame gasUsed 554039 = executionGasUsed 24659 + stateGasUsed 529380. The old value was the frame gasUsed."
+    ]
+  }
 }

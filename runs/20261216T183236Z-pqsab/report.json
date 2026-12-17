@@ -108,7 +108,7 @@
       "prefixFrames": 3,
       "prefixLimitExecution": 43588,
       "prefixLimitState": 500000,
-      "prefixUsedExecution": 382779,
+      "prefixUsedExecution": 36999,
       "frames": [
         {
           "index": 0,
@@ -131,7 +131,7 @@
           "limitExecution": 16288,
           "limitState": 500000,
           "status": 1,
-          "usedExecution": 361090,
+          "usedExecution": 15310,
           "usedState": 345780
         },
         {
@@ -453,7 +453,7 @@
     "PASS funded: first spend included with all frame statuses 1 (prefix execution limit 43588)",
     "PASS funded: code at the output equals the expected runtime code",
     "PASS funded: deploy frame state gas 345780 equals 226 code bytes x 1530 = 345780 (no account charge, the output held ETH)",
-    "PASS funded: validation prefix execution limits 43588 (used 382779) against the 100,000 cap",
+    "PASS funded: validation prefix execution limits 43588 (used 36999) against the 100,000 cap",
     "PASS cap-100000: code at the output equals the expected runtime code",
     "PASS cap-100000: deploy frame state gas 345780 equals 226 code bytes x 1530 = 345780 (no account charge, the output held ETH)",
     "INFO cap-100000: prefix execution limit 100000, included=true, send answer: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed\"}",
@@ -461,5 +461,13 @@
     "INFO cap-300000: prefix execution limit 300000, included=false, send answer: {\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32603,\"message\":\"`eth_sendRawTransaction` raised an exception\",\"data\":\"txErrorVerifyGasExceeded\"}}",
     "INFO cap-300001: prefix execution limit 300001, included=false, send answer: {\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32603,\"message\":\"INVALID: rejected: rlp parse transaction: frame validation exceeds gas limit\",\"data\":{\"code\":\"ErrUpstreamsExhausted\",\"message\":\"all upstream attempts failed (23 upstream server errors)\",\"details\":{\"method\":\"eth_sendRawTransaction\"},\"cause\":[{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\""
   ],
-  "deployFrameExecutionUsedUnfunded": 15310
+  "deployFrameExecutionUsedUnfunded": 15310,
+  "corrections": {
+    "row": "C-110",
+    "note": "Corrected offline from the stored receipts in receipts/ (unchanged). The run tool's decoder before the C-097 fix recorded a combined form frame gasUsed (execution plus state) as execution gas. Rule: execution = executionGasUsed if present, else gasUsed[0] if a list, else gasUsed; state = stateGasUsed, else gasUsed[1]. Transaction gasUsed, state gas, limits and statuses were right and are unchanged.",
+    "changes": [
+      "funded first-spend `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396` frame 1 (deploy): execution used 361090 -\u003e 15310. The receipt is in the combined form: frame gasUsed 361090 = executionGasUsed 15310 + stateGasUsed 345780. The old value was the frame gasUsed.",
+      "funded first-spend `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396`: validation prefix execution used 382779 -\u003e 36999 (sum of the corrected frame execution gas over the 3 prefix frames)."
+    ]
+  }
 }

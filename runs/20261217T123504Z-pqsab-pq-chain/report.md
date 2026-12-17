@@ -43,7 +43,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 | hop-1 | 2 | user_op | SENDER | 84 | 1 | 12295 | 60000 | 0 | 0 |
 | hop-2 | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
 | hop-2 | 1 | self_verify | VERIFY | 52 | 1 | 389 | 6000 | 0 | 0 |
-| hop-2 | 2 | user_op | SENDER | 353 | 1 | 554039 | 120000 | 529380 | 529380 |
+| hop-2 | 2 | user_op | SENDER | 353 | 1 | 24659 | 120000 | 529380 | 529380 |
 | out-2 | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
 | out-2 | 1 | self_verify | VERIFY | 52 | 1 | 389 | 6000 | 0 | 0 |
 | out-2 | 2 | user_op | SENDER | 353 | 1 | 24659 | 120000 | 529380 | 529380 |
@@ -55,7 +55,7 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 | hop-2 | 2 | user_op | SENDER | 84 | 1 | 12295 | 60000 | 0 | 0 |
 | hop-3 | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
 | hop-3 | 1 | self_verify | VERIFY | 52 | 1 | 389 | 6000 | 0 | 0 |
-| hop-3 | 2 | user_op | SENDER | 353 | 1 | 554039 | 120000 | 529380 | 529380 |
+| hop-3 | 2 | user_op | SENDER | 353 | 1 | 24659 | 120000 | 529380 | 529380 |
 | out-3 | 0 | proof | PROOF | 5746 | 1 | 21300 | 21300 | 0 | 0 |
 | out-3 | 1 | self_verify | VERIFY | 52 | 1 | 389 | 6000 | 0 | 0 |
 | out-3 | 2 | user_op | SENDER | 353 | 1 | 24659 | 120000 | 529380 | 529380 |
@@ -146,3 +146,10 @@ All numbers below are read from devnet receipts of this run. The top-level statu
 - hop-1: 0x5ad62bc492D522aB11bD87Bc47CBC378051b01b0
 - out-1: 0x8c9D43Fc23A0d52Ea5C368f4f650989884e45C36
 - hop-2: 0x8166Ef19f3A4D95Ac8157d327F2084e4eD220D73
+
+## Corrections (C-110)
+
+These values were corrected offline from the stored receipts in `receipts/` (unchanged). The run tool's decoder before the C-097 fix recorded a combined form frame gasUsed (execution plus state) as execution gas. Transaction gas used, state gas, limits and statuses were right and are unchanged.
+
+- hop-2 root-pays-hop `0xd2baba6678c63df66b181549fe73d9a98e94cc2470da7b7aa84b0570015af56b` frame 2 (user_op): execution used 554039 -> 24659. The receipt is in the combined form: frame gasUsed 554039 = executionGasUsed 24659 + stateGasUsed 529380. The old value was the frame gasUsed.
+- hop-3 root-pays-hop `0x574a646d5d848f886727f1b0ba79d50420327eaed61664f144d0c802054054c7` frame 2 (user_op): execution used 554039 -> 24659. The receipt is in the combined form: frame gasUsed 554039 = executionGasUsed 24659 + stateGasUsed 529380. The old value was the frame gasUsed.
