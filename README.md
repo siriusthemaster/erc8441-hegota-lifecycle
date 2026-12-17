@@ -203,6 +203,10 @@ All four spends were included with every frame status 1. Their frames, the same 
 
 `./run.sh pqsab-repeat` repeats the bootstrap cases that had fewer than three outputs: the factory call of an output that never held ETH, `MODE_AND` self paid, the three sponsored cases and the third party deploy of an empty output. Run `runs/20261217T133032Z-pqsab-repeat`, blocks 22198 to 22263, 45 PASS, 0 FAIL. Every case now has three outputs and every value repeats to the gas unit (572,164; 768,084; 770,068; 948,164; 780,436; 560,718 and 392,288). The sponsored spends use the paymaster of the 16 Dec run, which the run tops up by what they took because its withdrawal is pending. Details in [research/pqsab-devnet.md](research/pqsab-devnet.md), section 18.
 
+### Token-only output: measurement plan
+
+[research/token-only-plan.md](research/token-only-plan.md) lists the cases for a token-only output under the 206 octet limit of `MAX_VERIFY_STATE_GAS` (226 build, small builds, a token plus 1 wei, reimbursement, a cap probe) with expected values (PAPER). Not run yet.
+
 ## SLH-DSA-SHA2-128s corpus and txpool test
 
 [corpus/slhdsa-128s](corpus/slhdsa-128s) holds 38 SLH-DSA-SHA2-128s cases (32 valid, 6 negative), a cross-check with `@noble/post-quantum` 0.8.0 that agrees on 38 of 38, and the recorded results of sending them as contract-verified EIP-8141 proof frames to the public hegota-devnet-0 RPC on 15 December 2026: 38 cases at 4 validation prefix budgets, 152 sends, and none of the 152 was included on chain. All signed transactions, raw RPC answers and a tx hash per send are included, with offline scripts to recompute the summary.
