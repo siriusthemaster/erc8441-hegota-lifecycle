@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"error":{"message":"`eth_sendRawTransaction` raised an exception","data":"txErrorReplacementGasTooLow","code":-32603}}

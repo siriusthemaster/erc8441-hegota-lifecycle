@@ -1,0 +1,1185 @@
+{
+  "runId": "20261217T141133Z",
+  "chainId": 705632405,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "web3ClientVersion": "erigon/3.10.0-dev-5b0d880c/linux-amd64/go1.27.5",
+  "startedUTC": "2026-12-17T14:11:33Z",
+  "funder": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+  "factory": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+  "initcodeBytes": 237,
+  "runtimeBytes": 226,
+  "accountInitcodePrefixKeccak": "0xc0037922731a9050799ff10c8a2212eea06fe86620c6ed2a1be1954c92d19f28",
+  "feeCapWei": "2000000000",
+  "tipCapWei": "1000000000",
+  "outputs": {
+    "and-no-k1": "0x3EAA7a3692424F3a3091f29bc2Fbb323573b80B7",
+    "and-prefix-octet-01": "0x46C30132340c7D417a4aCF3E9a4F53764A6087C6",
+    "and-wrong-k1": "0x622746B421c59964B91CE01011f6c4A8D9707dcc",
+    "and-wrong-pq-key": "0x730b893D1Cf1aeC135DDd4c3e4fb3EB56838F0EA",
+    "ctl-and": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+    "ctl-pq": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+    "paymaster": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+    "pq-prefix-octet-02": "0xDcF949DeF9116Be971B1aDFd19CDd40a3e1D1a79",
+    "pq-proof-bytes": "0x98C0806FF558007DC4117b8CA480aE07C624cD4F",
+    "pq-proof-other-msg": "0xb457472d73B4DE11341f557a4B978f62e817C2C1",
+    "pq-wrong-key-claim": "0xDaB7c8A748587e8282105abC25430B79788baEF7",
+    "pq-wrong-key-data": "0x60c69BB2d332B400805B4687f548FFb2e795eA11"
+  },
+  "txs": [
+    {
+      "case": "ctl-pq",
+      "label": "first-spend",
+      "type": "0x6",
+      "sender": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+      "hash": "0xde0a959378d66c8121fcc239d1a618c040cb08518ad4b18a688b84ed096297d6",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0xde0a959378d66c8121fcc239d1a618c040cb08518ad4b18a688b84ed096297d6",
+      "included": true,
+      "block": 22403,
+      "gasUsed": 854770,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0xde0a959378d66c8121fcc239d1a618c040cb08518ad4b18a688b84ed096297d6\"}",
+      "intrinsicGas": 112554,
+      "calldataFloorGas": 418720,
+      "maxGas": 854770,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 436050,
+      "prefixUsedExecution": 48628,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 21300,
+          "usedState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 3100,
+          "usedState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 268,
+          "limitExecution": 16288,
+          "limitState": 436050,
+          "status": 1,
+          "usedExecution": 15301,
+          "usedState": 436050
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 323,
+          "usedState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 8604,
+          "usedState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 170,
+          "usedState": 0
+        }
+      ],
+      "receiptForm": "pair"
+    },
+    {
+      "case": "ctl-and",
+      "label": "first-spend",
+      "type": "0x6",
+      "sender": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+      "hash": "0x661c33ecb54b4a30461bea4b7621e06d57e837c974b244cfee274050bdea7058",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x661c33ecb54b4a30461bea4b7621e06d57e837c974b244cfee274050bdea7058",
+      "included": true,
+      "block": 22404,
+      "gasUsed": 916722,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x661c33ecb54b4a30461bea4b7621e06d57e837c974b244cfee274050bdea7058\"}",
+      "intrinsicGas": 115473,
+      "calldataFloorGas": 431712,
+      "maxGas": 916722,
+      "prefixFrames": 6,
+      "prefixLimitExecution": 79788,
+      "prefixLimitState": 485010,
+      "prefixUsedExecution": 51804,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 21300,
+          "usedState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-k1",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 3100,
+          "usedState": 0
+        },
+        {
+          "index": 2,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 3100,
+          "usedState": 0
+        },
+        {
+          "index": 3,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 309,
+          "limitExecution": 16288,
+          "limitState": 485010,
+          "status": 1,
+          "usedExecution": 15347,
+          "usedState": 485010
+        },
+        {
+          "index": 4,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 353,
+          "usedState": 0
+        },
+        {
+          "index": 5,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 8604,
+          "usedState": 0
+        },
+        {
+          "index": 6,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 170,
+          "usedState": 0
+        }
+      ],
+      "receiptForm": "pair"
+    },
+    {
+      "case": "pq-proof-bytes",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x98C0806FF558007DC4117b8CA480aE07C624cD4F",
+      "hash": "0x28abe07dac81ac1e988987b86a1f72b94c23635cce93a9a7e2e5ffa4ec254391",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x28abe07dac81ac1e988987b86a1f72b94c23635cce93a9a7e2e5ffa4ec254391\"}",
+      "intrinsicGas": 112566,
+      "calldataFloorGas": 418720,
+      "maxGas": 854770,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 436050,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 268,
+          "limitExecution": 16288,
+          "limitState": 436050
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x98C0806FF558007DC4117b8CA480aE07C624cD4F",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x98C0806FF558007DC4117b8CA480aE07C624cD4F",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "pq-proof-other-msg",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0xb457472d73B4DE11341f557a4B978f62e817C2C1",
+      "hash": "0xc4647d40f2575c8f9febc3fc4043fc5b5eab531f4d64a64a9cd0e21f60a15d1b",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0xc4647d40f2575c8f9febc3fc4043fc5b5eab531f4d64a64a9cd0e21f60a15d1b\"}",
+      "intrinsicGas": 112950,
+      "calldataFloorGas": 418720,
+      "maxGas": 854770,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 436050,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 268,
+          "limitExecution": 16288,
+          "limitState": 436050
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0xb457472d73B4DE11341f557a4B978f62e817C2C1",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0xb457472d73B4DE11341f557a4B978f62e817C2C1",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "pq-wrong-key-data",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x60c69BB2d332B400805B4687f548FFb2e795eA11",
+      "hash": "0x4e3b353555570a926335ac2ea50454bb915297b5a6197413356704cee9c5cf26",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x4e3b353555570a926335ac2ea50454bb915297b5a6197413356704cee9c5cf26\"}",
+      "intrinsicGas": 112566,
+      "calldataFloorGas": 418720,
+      "maxGas": 854770,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 436050,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 268,
+          "limitExecution": 16288,
+          "limitState": 436050
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x60c69BB2d332B400805B4687f548FFb2e795eA11",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x60c69BB2d332B400805B4687f548FFb2e795eA11",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "pq-wrong-key-claim",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0xDaB7c8A748587e8282105abC25430B79788baEF7",
+      "hash": "0x012d86b20c39656ba9b57c6ac2e4e7e4bf8059de8d5f0c032cd187a41c3bc756",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x012d86b20c39656ba9b57c6ac2e4e7e4bf8059de8d5f0c032cd187a41c3bc756\"}",
+      "intrinsicGas": 112542,
+      "calldataFloorGas": 418720,
+      "maxGas": 854770,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 436050,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 268,
+          "limitExecution": 16288,
+          "limitState": 436050
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0xDaB7c8A748587e8282105abC25430B79788baEF7",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0xDaB7c8A748587e8282105abC25430B79788baEF7",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "and-no-k1",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x3EAA7a3692424F3a3091f29bc2Fbb323573b80B7",
+      "hash": "0x003889e3b7d8a4ed5278c7f09686cd64ff6a7ee779d11ad5d0e8507d2bce9683",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x003889e3b7d8a4ed5278c7f09686cd64ff6a7ee779d11ad5d0e8507d2bce9683\"}",
+      "intrinsicGas": 113462,
+      "calldataFloorGas": 421344,
+      "maxGas": 906354,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 485010,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 309,
+          "limitExecution": 16288,
+          "limitState": 485010
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x3EAA7a3692424F3a3091f29bc2Fbb323573b80B7",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x3EAA7a3692424F3a3091f29bc2Fbb323573b80B7",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "and-wrong-k1",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x622746B421c59964B91CE01011f6c4A8D9707dcc",
+      "hash": "0x5df47b4dcc1ba48131330396f907c059e7cc6f91bd017b47a142c4cf52e795f1",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x5df47b4dcc1ba48131330396f907c059e7cc6f91bd017b47a142c4cf52e795f1\"}",
+      "intrinsicGas": 115473,
+      "calldataFloorGas": 431712,
+      "maxGas": 916722,
+      "prefixFrames": 6,
+      "prefixLimitExecution": 79788,
+      "prefixLimitState": 485010,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-k1",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 3,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 309,
+          "limitExecution": 16288,
+          "limitState": 485010
+        },
+        {
+          "index": 4,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x622746B421c59964B91CE01011f6c4A8D9707dcc",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 6,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x622746B421c59964B91CE01011f6c4A8D9707dcc",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "and-wrong-pq-key",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x730b893D1Cf1aeC135DDd4c3e4fb3EB56838F0EA",
+      "hash": "0x45b6c2d38fbb9906c49d603f8e9596c1df932991a22b12bbd2ecbfa6f2b28fa4",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x45b6c2d38fbb9906c49d603f8e9596c1df932991a22b12bbd2ecbfa6f2b28fa4\"}",
+      "intrinsicGas": 115473,
+      "calldataFloorGas": 431712,
+      "maxGas": 916722,
+      "prefixFrames": 6,
+      "prefixLimitExecution": 79788,
+      "prefixLimitState": 485010,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-k1",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 3,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 309,
+          "limitExecution": 16288,
+          "limitState": 485010
+        },
+        {
+          "index": 4,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x730b893D1Cf1aeC135DDd4c3e4fb3EB56838F0EA",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 6,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x730b893D1Cf1aeC135DDd4c3e4fb3EB56838F0EA",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "and-prefix-octet-01",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x46C30132340c7D417a4aCF3E9a4F53764A6087C6",
+      "hash": "0xd3db243acbcfe24097ef9530f8975a6a05f3548e9cc9da5572956e6ade596885",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0xd3db243acbcfe24097ef9530f8975a6a05f3548e9cc9da5572956e6ade596885\"}",
+      "intrinsicGas": 113210,
+      "calldataFloorGas": 421344,
+      "maxGas": 906354,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 485010,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 309,
+          "limitExecution": 16288,
+          "limitState": 485010
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x46C30132340c7D417a4aCF3E9a4F53764A6087C6",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x46C30132340c7D417a4aCF3E9a4F53764A6087C6",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 1m30s"
+    },
+    {
+      "case": "pq-prefix-octet-02",
+      "label": "first-spend",
+      "type": "0x6",
+      "sender": "0xDcF949DeF9116Be971B1aDFd19CDd40a3e1D1a79",
+      "hash": "0x0a39e39fa11648b7b179ca1539e7a52eb60737facac60c6dd846a1ac188f0b1d",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x0a39e39fa11648b7b179ca1539e7a52eb60737facac60c6dd846a1ac188f0b1d",
+      "included": true,
+      "block": 22487,
+      "gasUsed": 854770,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x0a39e39fa11648b7b179ca1539e7a52eb60737facac60c6dd846a1ac188f0b1d\"}",
+      "intrinsicGas": 112806,
+      "calldataFloorGas": 418720,
+      "maxGas": 854770,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 76688,
+      "prefixLimitState": 436050,
+      "prefixUsedExecution": 48628,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 21300,
+          "usedState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 3100,
+          "usedState": 0
+        },
+        {
+          "index": 2,
+          "kind": "deploy",
+          "mode": "DEFAULT",
+          "target": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+          "dataBytes": 268,
+          "limitExecution": 16288,
+          "limitState": 436050,
+          "status": 1,
+          "usedExecution": 15301,
+          "usedState": 436050
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0xDcF949DeF9116Be971B1aDFd19CDd40a3e1D1a79",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 323,
+          "usedState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 8604,
+          "usedState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0xDcF949DeF9116Be971B1aDFd19CDd40a3e1D1a79",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0,
+          "status": 1,
+          "usedExecution": 170,
+          "usedState": 0
+        }
+      ],
+      "receiptForm": "combined"
+    },
+    {
+      "case": "pq-replay-proof-old-msg",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+      "hash": "0x36065b95fbf06e14c0e76a6c95ebc986971702741f97c86f009f5a335b7ec588",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"message\":\"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\",\"data\":{\"code\":\"ErrUpstreamsExhausted\",\"message\":\"all upstream attempts failed (23 upstream server errors)\",\"details\":{\"method\":\"eth_sendRawTransaction\"},\"cause\":[{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lodestar-erigon-1.srv.hegota-devnet-0.ethpandaops.io#redacted=47457\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"STALE: nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"content-length\":\"82\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-nethermind-1.srv.hegota-devnet-0.ethpandaops.io#redacted=ceed0\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-length\":\"74\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"content-type\":\"application/json\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-silver-erigon-1.srv.hegota-devnet-0.ethpandaops.io#redacted=70a76\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"STALE: nonce too low\",\"details\":{\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:29:27 GMT\",\"content-type\":\"application/json\",\"server\":\"nginx/1.31.11\",\"content-length\":\"82\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io#redacted=5e0a0\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low\",\"details\":{\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"content-length\":\"74\"},\"data\":null,\"originalCode\":-32000}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io#redacted=4570b\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Frame transaction violates the transaction pool policy (the first frame after the proof frames and an optional expiry verifier frame must be a self_verify frame targeting the sender)\",\"details\":{\"statusCode\":200,\"headers\":{\"content-type\":\"application/json\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"server\":\"nginx/1.31.11\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io#redacted=bedf5\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Nonce for account too low\",\"details\":{\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"content-length\":\"86\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"content-type\":\"application/json\"}}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lodestar-ethrex-1.srv.hegota-devnet-0.ethpandaops.io#redacted=1fa3f\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Nonce for account too low\",\"details\":{\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"content-type\":\"application/json\",\"content-length\":\"86\"},\"data\":null,\"originalCode\":-32000}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-buildoor-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=aa43b\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"content-length\":\"167\",\"content-type\":\"application/json\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-silver-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io#redacted=8e426\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"`eth_sendRawTransaction` raised an exception\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:29:28 GMT\",\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"content-length\":\"135\"},\"data\":\"txErrorNonceTooSmall\",\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-teku-besu-1.srv.hegota-devnet-0.ethpandaops.io#redacted=bc1f0\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Frame transaction violates the transaction pool policy (the first frame after the proof frames and an optional expiry verifier frame must be a self_verify frame targeting the sender)\",\"details\":{\"statusCode\":200,\"headers\":{\"content-type\":\"application/json\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:28 GMT\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-nimbus-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io#redacted=b1892\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"`eth_sendRawTransaction` raised an exception\",\"details\":{\"statusCode\":200,\"headers\":{\"content-length\":\"135\",\"date\":\"Thu, 17 Dec 2026 14:29:27 GMT\",\"content-type\":\"application/json\",\"server\":\"nginx/1.31.11\"},\"data\":\"txErrorNonceTooSmall\",\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-nimbus-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=e7a76\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\",\"details\":{\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"content-type\":\"application/json\",\"content-length\":\"167\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:27 GMT\"}}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lodestar-reth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=4de87\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"EIP-8141 public mempool policy: validation prefix execution failed\",\"details\":{\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"content-length\":\"127\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:28 GMT\",\"content-type\":\"application/json; charset=utf-8\"},\"data\":null}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-teku-nethermind-1.srv.hegota-devnet-0.ethpandaops.io#redacted=c2b12\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"date\":\"Thu, 17 Dec 2026 14:29:27 GMT\",\"content-length\":\"74\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-prysm-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=d3593\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:28 GMT\",\"content-type\":\"application/json\",\"content-length\":\"167\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=2d8be\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"EIP-8141 public mempool policy: validation prefix execution failed\",\"details\":{\"statusCode\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\",\"content-length\":\"127\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:25 GMT\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io#redacted=d4430\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"STALE: nonce too low\",\"details\":{\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:25 GMT\",\"content-length\":\"82\",\"content-type\":\"application/json\"},\"data\":null}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-ethlambda-reth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=0645c\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"EIP-8141 public mempool policy: validation prefix execution failed\",\"details\":{\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json; charset=utf-8\",\"content-length\":\"127\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\"},\"data\":null,\"originalCode\":-32000}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-prysm-besu-1.srv.hegota-devnet-0.ethpandaops.io#redacted=7c186\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Frame transaction violates the transaction pool policy (the first frame after the proof frames and an optional expiry verifier frame must be a self_verify frame targeting the sender)\",\"details\":{\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:29:27 GMT\",\"content-type\":\"application/json\",\"server\":\"nginx/1.31.11\"},\"data\":null,\"originalCode\":-32000}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-lighthouse-ethrex-1.srv.hegota-devnet-0.ethpandaops.io#redacted=523e7\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Nonce for account too low\",\"details\":{\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:29:27 GMT\",\"content-type\":\"application/json\",\"content-length\":\"86\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io#redacted=9a12e\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"`eth_sendRawTransaction` raised an exception\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:29:25 GMT\",\"content-type\":\"application/json\",\"content-length\":\"135\",\"server\":\"nginx/1.31.11\"},\"data\":\"txErrorNonceTooSmall\",\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=b2c49\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\",\"content-type\":\"application/json\",\"server\":\"nginx/1.31.11\",\"content-length\":\"167\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-bootnode-1.srv.hegota-devnet-0.ethpandaops.io#redacted=fec8b\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"content-length\":\"167\",\"date\":\"Thu, 17 Dec 2026 14:29:26 GMT\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}}]},\"code\":-32603}}",
+      "intrinsicGas": 108463,
+      "calldataFloorGas": 399136,
+      "maxGas": 399136,
+      "prefixFrames": 4,
+      "prefixLimitExecution": 60400,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 3,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 45s"
+    },
+    {
+      "case": "pq-replay-proof-canonical",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+      "hash": "0x00bed630ddcdb1002c76e57b25f616163036f45dc1bd2a78d912c2c5755993aa",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32603,\"message\":\"`eth_sendRawTransaction` raised an exception\",\"data\":\"txErrorNonceTooSmall\"}}",
+      "intrinsicGas": 108079,
+      "calldataFloorGas": 399136,
+      "maxGas": 399136,
+      "prefixFrames": 4,
+      "prefixLimitExecution": 60400,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 3,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 45s"
+    },
+    {
+      "case": "and-replay-proofs-old-msg",
+      "label": "negative",
+      "type": "0x6",
+      "sender": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+      "hash": "0x8a847c06a2013117a8e13f788dc81245c665f49340b0c8fc9d20df864873b50a",
+      "included": false,
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32603,\"message\":\"Nonce for account too low\",\"data\":{\"code\":\"ErrUpstreamsExhausted\",\"message\":\"all upstream attempts failed (23 upstream server errors)\",\"details\":{\"method\":\"eth_sendRawTransaction\"},\"cause\":[{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-nethermind-1.srv.hegota-devnet-0.ethpandaops.io#redacted=ceed0\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:06 GMT\",\"content-type\":\"application/json\",\"content-length\":\"74\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-nimbus-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io#redacted=b1892\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"`eth_sendRawTransaction` raised an exception\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:07 GMT\",\"content-type\":\"application/json\",\"content-length\":\"135\"},\"data\":\"txErrorNonceTooSmall\",\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-silver-erigon-1.srv.hegota-devnet-0.ethpandaops.io#redacted=70a76\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"STALE: nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"date\":\"Thu, 17 Dec 2026 14:31:07 GMT\",\"content-length\":\"82\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io#redacted=d4430\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"STALE: nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-length\":\"82\",\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\",\"content-type\":\"application/json\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=2d8be\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"EIP-8141 public mempool policy: validation prefix execution failed\",\"details\":{\"statusCode\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\",\"content-length\":\"127\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io#redacted=4570b\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Frame transaction violates the transaction pool policy (the first frame after the proof frames and an optional expiry verifier frame must be a self_verify frame targeting the sender)\",\"details\":{\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\",\"content-type\":\"application/json\"}}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-ethlambda-reth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=0645c\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"EIP-8141 public mempool policy: validation prefix execution failed\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\",\"content-type\":\"application/json; charset=utf-8\",\"server\":\"nginx/1.31.11\",\"content-length\":\"127\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lodestar-ethrex-1.srv.hegota-devnet-0.ethpandaops.io#redacted=1fa3f\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Nonce for account too low\",\"details\":{\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"content-length\":\"86\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:06 GMT\",\"content-type\":\"application/json\"},\"data\":null}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lodestar-reth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=4de87\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"EIP-8141 public mempool policy: validation prefix execution failed\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:07 GMT\",\"content-length\":\"127\",\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json; charset=utf-8\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-buildoor-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=aa43b\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2, tx: 1 state: 2\",\"details\":{\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"content-length\":\"167\",\"date\":\"Thu, 17 Dec 2026 14:31:06 GMT\"},\"data\":null,\"originalCode\":-32000}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-prysm-besu-1.srv.hegota-devnet-0.ethpandaops.io#redacted=7c186\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Frame transaction violates the transaction pool policy (the first frame after the proof frames and an optional expiry verifier frame must be a self_verify frame targeting the sender)\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"date\":\"Thu, 17 Dec 2026 14:31:06 GMT\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-teku-nethermind-1.srv.hegota-devnet-0.ethpandaops.io#redacted=c2b12\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low\",\"details\":{\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"content-type\":\"application/json\",\"content-length\":\"74\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:07 GMT\"},\"data\":null,\"originalCode\":-32000}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-nimbus-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=e7a76\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"content-type\":\"application/json\",\"date\":\"Thu, 17 Dec 2026 14:31:07 GMT\",\"content-length\":\"167\",\"server\":\"nginx/1.31.11\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-prysm-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=d3593\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"date\":\"Thu, 17 Dec 2026 14:31:08 GMT\",\"content-length\":\"167\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io#redacted=b2c49\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\",\"content-length\":\"167\",\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io#redacted=bedf5\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Nonce for account too low\",\"details\":{\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\",\"content-length\":\"86\",\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\"},\"data\":null}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-bootnode-1.srv.hegota-devnet-0.ethpandaops.io#redacted=fec8b\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low: address 0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2, tx: 1 state: 2\",\"details\":{\"statusCode\":200,\"headers\":{\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:06 GMT\",\"content-type\":\"application/json\",\"content-length\":\"167\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"method\":\"eth_sendRawTransaction\",\"upstreamId\":\"https://rpc-silver-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io#redacted=8e426\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"`eth_sendRawTransaction` raised an exception\",\"details\":{\"statusCode\":200,\"headers\":{\"content-length\":\"135\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:08 GMT\",\"content-type\":\"application/json\"},\"data\":\"txErrorNonceTooSmall\",\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-teku-besu-1.srv.hegota-devnet-0.ethpandaops.io#redacted=bc1f0\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Frame transaction violates the transaction pool policy (the first frame after the proof frames and an optional expiry verifier frame must be a self_verify frame targeting the sender)\",\"details\":{\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:08 GMT\",\"content-type\":\"application/json\",\"server\":\"nginx/1.31.11\"},\"data\":null}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io#redacted=9a12e\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"`eth_sendRawTransaction` raised an exception\",\"details\":{\"statusCode\":200,\"headers\":{\"content-length\":\"135\",\"server\":\"nginx/1.31.11\",\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\",\"content-type\":\"application/json\"},\"data\":\"txErrorNonceTooSmall\",\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io#redacted=5e0a0\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"nonce too low\",\"details\":{\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:05 GMT\",\"content-length\":\"74\",\"server\":\"nginx/1.31.11\",\"content-type\":\"application/json\"},\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lodestar-erigon-1.srv.hegota-devnet-0.ethpandaops.io#redacted=47457\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"STALE: nonce too low\",\"details\":{\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:06 GMT\",\"content-type\":\"application/json\",\"content-length\":\"82\",\"server\":\"nginx/1.31.11\"},\"data\":null}}}},{\"code\":\"ErrUpstreamRequest\",\"message\":\"failed to make request to upstream\",\"details\":{\"upstreamId\":\"https://rpc-lighthouse-ethrex-1.srv.hegota-devnet-0.ethpandaops.io#redacted=523e7\",\"method\":\"eth_sendRawTransaction\"},\"cause\":{\"code\":\"ErrEndpointServerSideException\",\"message\":\"an internal error on remote endpoint\",\"cause\":{\"code\":\"ErrJsonRpcExceptionInternal\",\"message\":\"Nonce for account too low\",\"details\":{\"data\":null,\"originalCode\":-32000,\"normalizedCode\":-32603,\"statusCode\":200,\"headers\":{\"date\":\"Thu, 17 Dec 2026 14:31:07 GMT\",\"content-type\":\"application/json\",\"content-length\":\"86\",\"server\":\"nginx/1.31.11\"}}}}}]}}}",
+      "intrinsicGas": 110858,
+      "calldataFloorGas": 409504,
+      "maxGas": 409504,
+      "prefixFrames": 5,
+      "prefixLimitExecution": 63500,
+      "frames": [
+        {
+          "index": 0,
+          "kind": "proof",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081a3",
+          "dataBytes": 5746,
+          "limitExecution": 21300,
+          "limitState": 0
+        },
+        {
+          "index": 1,
+          "kind": "proof-k1",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 2,
+          "kind": "proof-sponsor",
+          "mode": "PROOF",
+          "target": "0x00000000000000000000000000000000000081A1",
+          "dataBytes": 129,
+          "limitExecution": 3100,
+          "limitState": 0
+        },
+        {
+          "index": 3,
+          "kind": "only_verify",
+          "mode": "VERIFY",
+          "target": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+          "dataBytes": 52,
+          "limitExecution": 6000,
+          "limitState": 0
+        },
+        {
+          "index": 4,
+          "kind": "pay",
+          "mode": "VERIFY",
+          "target": "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69",
+          "dataBytes": 0,
+          "limitExecution": 30000,
+          "limitState": 0
+        },
+        {
+          "index": 5,
+          "kind": "user_op",
+          "mode": "SENDER",
+          "target": "0x2FCb75daD9654697732F8ADCA102a8CBb8bE56E2",
+          "dataBytes": 0,
+          "limitExecution": 60000,
+          "limitState": 0
+        }
+      ],
+      "note": "not included within 45s"
+    },
+    {
+      "case": "paymaster",
+      "label": "top-up",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0x65f0886264f55c03977690b81257f23e3a372d403b58bc10035f23e21fccc631",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x65f0886264f55c03977690b81257f23e3a372d403b58bc10035f23e21fccc631",
+      "included": true,
+      "block": 22503,
+      "gasUsed": 21073,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x65f0886264f55c03977690b81257f23e3a372d403b58bc10035f23e21fccc631\"}"
+    }
+  ],
+  "checks": [
+    "INFO funder holds 5945951110543952009 wei at the start; paymaster 0x912e15fdfdFBE4FA63c231D315d84489D57cAb69 holds 294302215960115512 wei",
+    "PASS ctl-pq: valid first spend [proof proof-sponsor deploy only_verify pay user_op] included with all frame statuses 1",
+    "PASS ctl-pq: code at the output equals the small MODE_PQ (165) runtime",
+    "FAIL ctl-pq: output nonce 1 after the first spend",
+    "PASS ctl-pq: receipt payer is the paymaster",
+    "PASS ctl-and: valid first spend [proof proof-k1 proof-sponsor deploy only_verify pay user_op] included with all frame statuses 1",
+    "PASS ctl-and: code at the output equals the small MODE_AND (197) runtime",
+    "FAIL ctl-and: output nonce 1 after the first spend",
+    "PASS ctl-and: receipt payer is the paymaster",
+    "PASS pq-proof-bytes: the leanSPHINCS proof no longer verifies locally",
+    "PASS pq-proof-bytes: not included (rpc error: \"\")",
+    "PASS pq-proof-bytes: output nonce is still 0",
+    "PASS pq-proof-bytes: output code unchanged (0 bytes)",
+    "PASS pq-proof-other-msg: every proof verifies locally (the leanSPHINCS one for another message)",
+    "PASS pq-proof-other-msg: not included (rpc error: \"\")",
+    "PASS pq-proof-other-msg: output nonce is still 0",
+    "PASS pq-proof-other-msg: output code unchanged (0 bytes)",
+    "PASS pq-wrong-key-data: not included (rpc error: \"\")",
+    "PASS pq-wrong-key-data: output nonce is still 0",
+    "PASS pq-wrong-key-data: output code unchanged (0 bytes)",
+    "PASS pq-wrong-key-claim: not included (rpc error: \"\")",
+    "PASS pq-wrong-key-claim: output nonce is still 0",
+    "PASS pq-wrong-key-claim: output code unchanged (0 bytes)",
+    "PASS and-no-k1: not included (rpc error: \"\")",
+    "PASS and-no-k1: output nonce is still 0",
+    "PASS and-no-k1: output code unchanged (0 bytes)",
+    "PASS and-wrong-k1: not included (rpc error: \"\")",
+    "PASS and-wrong-k1: output nonce is still 0",
+    "PASS and-wrong-k1: output code unchanged (0 bytes)",
+    "PASS and-wrong-pq-key: not included (rpc error: \"\")",
+    "PASS and-wrong-pq-key: output nonce is still 0",
+    "PASS and-wrong-pq-key: output code unchanged (0 bytes)",
+    "PASS and-prefix-octet-01: not included (rpc error: \"\")",
+    "PASS and-prefix-octet-01: output nonce is still 0",
+    "PASS and-prefix-octet-01: output code unchanged (0 bytes)",
+    "PASS pq-prefix-octet-02: included with all frame statuses 1: the small MODE_PQ program does not read the mode octet",
+    "PASS pq-prefix-octet-02: code at the output is the MODE_PQ runtime",
+    "PASS pq-replay-raw: send answer \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"error\\\":{\\\"data\\\":\\\"txErrorNonceTooSmall\\\",\\\"code\\\":-32603,\\\"message\\\":\\\"`eth_sendRawTransaction` raised an exception\\\"}}\", output nonce still 1",
+    "FAIL pq-replay-raw: output nonce still 1 after the resend",
+    "PASS pq-replay-proof-old-msg: the old proof verifies for its explicit message (the old sig_hash)",
+    "PASS pq-replay-proof-old-msg: not included (rpc error: \"nonce too low: address 0x05ab0e37ff29dc7EAe33F5B81fa0914DA01F4860, tx: 1 state: 2\")",
+    "FAIL pq-replay-proof-old-msg: output nonce is still 1",
+    "PASS pq-replay-proof-old-msg: output code unchanged (165 bytes)",
+    "PASS pq-replay-proof-canonical: the old proof does not verify for the new sig_hash locally",
+    "PASS pq-replay-proof-canonical: not included (rpc error: \"`eth_sendRawTransaction` raised an exception\")",
+    "FAIL pq-replay-proof-canonical: output nonce is still 1",
+    "PASS pq-replay-proof-canonical: output code unchanged (165 bytes)",
+    "PASS and-replay-proofs-old-msg: both old proofs verify for their explicit message (the old sig_hash)",
+    "PASS and-replay-proofs-old-msg: not included (rpc error: \"Nonce for account too low\")",
+    "FAIL and-replay-proofs-old-msg: output nonce is still 1",
+    "PASS and-replay-proofs-old-msg: output code unchanged (197 bytes)",
+    "PASS paymaster holds 294302215960115512 wei at the end, at least the 294302215960115512 wei of the start",
+    "INFO funder nonce latest = pending = 156 at the end",
+    "INFO funder holds 5943303775525420664 wei at the end (2647335018531345 wei less than at the start)"
+  ]
+}

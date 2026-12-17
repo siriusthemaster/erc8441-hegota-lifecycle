@@ -37,6 +37,8 @@ Layouts sent:
 ./run.sh pqsab-repeat          # repeats of the cases with fewer than three outputs, writes runs/<id>-pqsab-repeat/
 ./run.sh pqsab-small-sizes     # sizes of the small account builds (local, no key, no network)
 ./run.sh pqsab-small           # devnet check of the small builds, writes runs/<id>-pqsab-small/
+./run.sh pqsab-small-negative  # negative cases of the small builds (sponsored), writes runs/<id>-pqsab-small-negative/
+./run.sh pqsab-small-replay    # replay cases of the small builds (self paid, with controls), writes runs/<id>-pqsab-small-replay/
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-verify-default  # EIP-8151 TSTORE vouch read from DEFAULT frames and a VERIFY (pay) frame, writes runs/<id>-vouch-verify-default/
@@ -65,6 +67,9 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T132016Z-warm-split` | `./run.sh warm-split` (17 Dec) | 13:20:16 | 22146 to 22161 | 33 PASS, 0 FAIL |
 | `runs/20261217T133032Z-pqsab-repeat` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-repeat` (17 Dec) | 13:30:32 | 22198 to 22263 | 45 PASS, 0 FAIL |
 | `runs/20261217T134740Z-pqsab-small` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-small` (17 Dec) | 13:47:40 | 22282 to 22300 | 19 PASS, 0 FAIL |
+| `runs/20261217T141133Z-pqsab-small-negative` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-small-negative` (17 Dec) | 14:11:33 | 22403 to 22503 | 45 PASS, 6 FAIL (replay rows sent with nonce 1, section 21) |
+| `runs/20261217T143320Z-pqsab-small-negative` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-small-negative` (17 Dec) | 14:33:20 | 22513 to 22622 | 50 PASS, 4 FAIL (sponsored second spend controls not accepted, section 21) |
+| `runs/20261217T174630Z-pqsab-small-replay` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-small-replay` (17 Dec) | 17:46:30 | 23474 to 23503 | 20 PASS, 0 FAIL |
 | `runs/20261217T135349Z-warm-split` | `./run.sh warm-split` (rerun of 13:20:16, 17 Dec) | 13:53:49 | 22313 to 22328 | 33 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
@@ -484,3 +489,63 @@ Limits: one output per case, no negative case (a wrong `key_id`, a missing secp2
 The same script on the two `./run.sh pqsab` runs of 16 December (section 4) finds 10 of 11 identical and one difference: the `deploy` frame of `0x2e49d681…` recorded as 361,090 execution gas in run 1, the combined receipt form that the tool of that day stored as execution (C-040); 15,310 + 345,780 in every other receipt. With the normalisation rule of `research/receipt-forms.md` the two runs agree.
 
 Reading (devnet): with the same inputs the devnet gives the same gas to the unit across reruns, here 34 minutes apart and, for sections 4 to 8 and 18, one day apart. Differences seen so far come from the tooling (receipt form decoding), not from the chain.
+
+## 21. Small account builds: review against the plan and negative cases (devnet, 17 December 2026)
+
+Review of the code that `./run.sh pqsab-small-sizes` assembles (disassembled from the init code prefixes, `keccak256` as in section 19) against options 2 and 3 of the B-022 analysis. Both builds still are measurement builds; this is a reading by the author's tooling, not an independent review.
+
+Checks the runtime makes, in order (offsets are code offsets of `MODE_PQ` / `MODE_AND`):
+
+| # | where | check | on failure | negative case |
+|---|---|---|---|---|
+| 1 | 0 to 13 | `CALLER == 0xaa` (ENTRY_POINT) goes to `entry`; `CALLER == ADDRESS` goes to `exec`; anything else | `STOP` (no effect, the account can receive ETH) | none (no state to protect) |
+| 2 | 14 to 27 | `FRAMEPARAM(TXPARAM(CURRENT_FRAME_INDEX), MODE) == VERIFY` | `STOP` without `APPROVE`, so the transaction has no sender approval | none |
+| 3 | 28 to 36 | `CALLDATASIZE == 52` | `REVERT` | none |
+| 4 | 37 to 83 | `keccak256(frame.data) == key_id`, `key_id` a `PUSH32` operand at offset 47 | `REVERT` | `pq-wrong-key-data` |
+| 5 | 84 to 99 | `HASCLAIM(verifier, claim_key, sig_hash)`, verifier and claim key from `frame.data` (bound by check 4), `sig_hash` from `TXPARAM 0x08` | `REVERT` | `pq-wrong-key-claim`, `pq-proof-other-msg`, `and-wrong-pq-key`, the `replay-old-msg` cases |
+| 6 | `MODE_AND` only, 100 to 131 | `HASCLAIM(0x81a1, ec_addr, sig_hash)`, `ec_addr` a `PUSH20` operand at offset 104 | `REVERT` | `and-no-k1`, `and-wrong-k1`, `and-prefix-octet-01` |
+| 7 | 100 / 132 to 141 | `APPROVE(0, 0, FRAMEPARAM(index, ALLOWED_SCOPE))`, the scope the frame allows | (halts) | the controls |
+| 8 | 142 / 110 | `fail`: `REVERT(0, 0)`, also reached if `APPROVE` returned | | |
+| 9 | 114 / 146 to end | `exec`: batch `target (20) \|\| value (32) \|\| length (32) \|\| data`, `REVERT` if a call fails; no bounds check, an entry past the end of the data reads zeros | `REVERT` | none (only the account itself reaches it, in a SENDER frame it approved) |
+
+The proof frame itself is checked by the protocol, not by the account: a proof that does not verify makes the transaction invalid before any account code runs (`pq-proof-bytes`, the `replay-canonical` cases).
+
+Constructor (18 octets in `MODE_PQ`, 27 in `MODE_AND`): copies the program to memory, writes `key_id` from init code bytes `[size-53, size-21)` over offset 47 and in `MODE_AND` `ec_addr` from the last 20 bytes over offset 104, returns 165 / 197 octets. It checks nothing: not the init code length, not the mode octet (byte `size-21`), not that `ec_addr` is non-zero.
+
+Against the plan: one program per mode and the operands inlined, as options 2 and 3; the init code layout `key_id || mode || ec_addr` is unchanged, so there are two `ACCOUNT_INITCODE_PREFIX` values. Sizes add up as 173 - 30 (AND branch) - 8 (immutables copy) - 3 (`key_id` load) + 33 (`PUSH32`) = 165 and 173 - 13 (mode test) - 8 - 3 + 33 + 15 (the secp256k1 check with a `PUSH20` operand instead of the `MLOAD`) = 197; B-022's 196 was a counting difference. Observations (no change made):
+
+- The mode octet is in the init code (so in the address) but no build reads it. With a prefix and an octet that disagree, the program decides: `pq-prefix-octet-02` below was spendable with the leanSPHINCS proof alone. A wallet must take the mode from the prefix it used, not from the octet.
+- A `MODE_AND` output with a zero `ec_addr` can never be spent (no secp256k1 proof exists for address zero); the constructor does not refuse it. `and-prefix-octet-01` is such an output.
+- The `approve:` `JUMPDEST` is no longer a jump target in either build (one octet each; removing it gives 164 and 196).
+- The verifier is not pinned to leanSPHINCS: `key_id` binds whichever verifier the recipient chose, as in the 226 byte build.
+
+Negative cases, devnet, hegota-devnet-0. Runs `runs/20261217T141133Z-pqsab-small-negative` and `runs/20261217T143320Z-pqsab-small-negative` (`FEE_CAP_WEI=2000000000 ./run.sh pqsab-small-negative`, `pqsab run14`): sponsored layout, outputs that hold nothing, so a rejected send strands no ETH; each run first sends one valid control per build with the same layout (included). Run `runs/20261217T174630Z-pqsab-small-replay` (`FEE_CAP_WEI=2000000000 ./run.sh pqsab-small-replay`, `pqsab run15`): the replay cases in the self-paid layout, each followed by a valid spend at the same nonce with doubled fee caps as control.
+
+| case | build | targets check | second run tx (run 1 tx) | answer | included |
+|---|---|---|---|---|---|
+| control `ctl-pq` | PQ | all | `0x358a35e5212acdb5fe0ca4a99723e15057ecd6c03ef2a3c6a941fa65a5b47f63` (`0xde0a9593…`) | hash | yes, 854,770 gas, blocks 22513 (22403) |
+| control `ctl-and` | AND | all | `0xc2f371b57b1c8be506bf730c08e3c23e55f05b8caf9462b615204050fc30d8f9` (`0x661c33ec…`) | hash | yes, 916,722 gas, blocks 22515 (22404) |
+| `pq-proof-bytes`: one bit of the leanSPHINCS signature flipped | PQ | proof frame | `0x9ecfd0bf2d3242ae1ec40764057b077be81a567f748c2b1efd774e519887f761` (`0x28abe07d…`) | hash | no |
+| `pq-proof-other-msg`: valid proof of the right key for another message | PQ | 5 | `0xdd7aa1f2344cbe1e3c1d9d519bcff3ffc63077c5b0c7867707f2386ce53b85fb` (`0xc4647d40…`) | hash | no |
+| `pq-wrong-key-data`: proof and VERIFY data of another key | PQ | 4 | `0xbb06e1c58a4d538fb3b24e0169dac8f5a336bff998ee086be6effc3c550742a9` (`0x4e3b3535…`) | hash | no |
+| `pq-wrong-key-claim`: right VERIFY data, proof of another key | PQ | 5 | `0x322fcc1df75b9f5e1ae43e90e6c4e18740a94df72eafc8a2ef221e446bb6a06f` (`0x012d86b2…`) | hash | no |
+| `and-no-k1`: leanSPHINCS proof only | AND | 6 | `0xaf37ae0603599847850d5d47eac785c009d7410b79540eb5e6516da749381b48` (`0x003889e3…`) | hash | no |
+| `and-wrong-k1`: secp256k1 proof of another key | AND | 6 | `0xf4e59569f79634349949659bd0ec2b9666fff47dbfee4cd985d9cc819117dab6` (`0x5df47b4d…`) | hash | no |
+| `and-wrong-pq-key`: right secp256k1 proof, leanSPHINCS proof of another key | AND | 5 | `0xd57f5061d4e5f01fc6040b5ac3413f90d337ae5ef991816756d1ab78697a67d8` (`0x45b6c2d3…`) | hash | no |
+| `and-prefix-octet-01`: AND program, octet 0x01, `ec_addr` zero, spent as PQ | AND | 6 | `0xbec55be29762f92e0bfb219fa6376130ad9389ecc3bf55fa1adf3c8814c45b3c` (`0xd3db243a…`) | hash | no |
+| `pq-prefix-octet-02`: PQ program, octet 0x02 with an `ec_addr`, leanSPHINCS proof only | PQ | (mode octet) | `0x6a67f34fb629b85d75bc2b6744bf81230d158c5809a4de2040075e38cb3efff9` (`0x0a39e39f…`) | hash | yes, 854,770 gas: the octet is ignored |
+| `pq-replay-raw`: the included control sent again byte for byte | PQ | nonce | `0x358a35e5…` (`0xde0a9593…`) | RPC error, nonce stays 2 | once, in its own block |
+| `pq-self-replay-old-msg`: new tx at nonce 2, the first spend's proof claimed for the old `sig_hash` | PQ | 5 | `0xabd7172b63ffe710e75a7b3f836f7d38cdba2410ddd941b21f7daf1ad1e06cd0` | hash | no |
+| `pq-self-replay-canonical`: same proof for the new `sig_hash` | PQ | proof frame | `0xb8f107dd4d834e396cfe15cbd3ff9de208e20b03af69453417d306c3b53fc508` | RPC error `INVALID: rlp parse transaction: verification frame 0 failed: invalid native proof` | no |
+| `and-self-replay-old-msg`: both proofs claimed for the old `sig_hash` | AND | 5, 6 | `0xfe91f49bfd159f3b559a265b5154e87c3e5572ebf7662033aa1fc9ecc94eceb2` | hash | no |
+| `and-self-replay-canonical`: both proofs for the new `sig_hash` | AND | proof frame | `0x82af7f0557ec7ee6e3f80d848486bdda33381c9909879b714be78413244abe6e` | RPC error (`eth_sendRawTransaction` raised an exception) | no |
+| replay control `pq-self` at nonce 2 | PQ | all | `0xa36d7b57469391fbed2aa223eec9df0de7072f58d5a0df173d27b54f32b43b19` | hash | yes, block 23488, 392,288 gas |
+| replay control `and-self` at nonce 2 | AND | all | `0x76828a7c1aa5267937ebe98426807ca40412e7550585e5ff4ad25363a2a9bfd3` | hash | yes, block 23503, 402,656 gas |
+
+"hash" means the public RPC answered with the transaction hash and the transaction was not included within 90 seconds (resent every 24 seconds); in runs 2 and 3 `eth_getTransactionByHash` answered `null` afterwards (run 1 did not ask), except for `pq-proof-bytes` of run 2, which the answering client still returned without a block (not mined; `null` when asked again at 17:53 UTC), and the output kept nonce 0 and no code (nonce 2 and its code for the replays). The public RPC is load balanced over several clients and answers with the hash even when the transaction is not kept, so the evidence is "not included" next to a control of the same layout that was included; an RPC error names the reason only where the answering client checked at send.
+
+Run 1 and run 2 also sent replay rows in the sponsored layout. They have no control: run 1 assumed nonce 1 (a deployed output has nonce 2 after its first spend, 1 from the creation and 1 from the transaction), and in run 2 the valid sponsored second spends at nonce 2 were not accepted either (raw answers in `rpc/ctl-*-second-spend-second-spend.send.json`; one client's pool requires a `self_verify` frame first after the proof frames). Run 3 replaces those rows. Tool checks: run 1 45 PASS, 6 FAIL (the nonce 1 assumption), run 2 50 PASS, 4 FAIL (the two sponsored second spend controls), run 3 20 PASS, 0 FAIL.
+
+The self-paid first spends of run 3 keep the ETH (empty batch): 658,818 (`MODE_PQ`) and 720,770 (`MODE_AND`) gas, 5,504 less than section 19 for the 84 octet sweep entry they leave out. Each self-paid output kept about 0.0008 ETH devnet of unused fee budget after its sweep. The paymaster was topped up by what each sponsored run took (`0x65f0886264f55c03977690b81257f23e3a372d403b58bc10035f23e21fccc631`, `0xeabd7317b15220582ca160e6255ff724db7f341ed5cfd18f496ea8c42e29492c`) and holds 294,302,215,960,115,512 wei as before.
+
+Reading (devnet): each check that guards a spend (4, 5, 6 and the protocol's proof check) was made to fail at least once per build where it applies, and none of those transactions was included, while a valid transaction of the same layout was. A proof is bound to the `sig_hash` of its transaction: an old proof claimed for its old message is a valid claim, and the account still refuses it because it asks `HASCLAIM` for the current `sig_hash`. Limits: one devnet, one or two outputs per case, no case for checks 1 to 3 and 9, and the rejection reason is visible only where a client refused at send.

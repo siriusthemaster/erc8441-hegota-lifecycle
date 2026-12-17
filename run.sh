@@ -23,6 +23,10 @@
 #                                  octets), local only: no key, no network
 #   ./run.sh pqsab-small           devnet check of the small builds: self-paid and sponsored (output held nothing) first
 #                                  spends per mode, write runs/<id>-pqsab-small/
+#   ./run.sh pqsab-small-negative  negative cases of the small builds (wrong proof, wrong key, wrong mode octet, replay),
+#                                  sponsored outputs that hold nothing, write runs/<id>-pqsab-small-negative/
+#   ./run.sh pqsab-small-replay    replay cases of the small builds in the self-paid layout, with a valid spend at the
+#                                  same nonce as control, write runs/<id>-pqsab-small-replay/
 #   ./run.sh pqsab-sponsor-reimburse   draft test case 3: sponsored first spend of a token-only output, sponsor reimbursed
 #                                      in the user_op or by a post_op frame, then a paymaster withdrawal request (needs Foundry),
 #                                      write runs/<id>-pqsab-sponsor-reimburse/
@@ -61,6 +65,8 @@ case "${1:-run}" in
   pqsab-repeat) ./scripts/build-spamoor.sh; ./bin/pqsab run12; exit $? ;;
   pqsab-small-sizes) ./scripts/build-spamoor.sh; ./bin/pqsab initcode-small; exit $? ;;
   pqsab-small) ./scripts/build-spamoor.sh; ./bin/pqsab run13; exit $? ;;
+  pqsab-small-negative) ./scripts/build-spamoor.sh; ./bin/pqsab run14; exit $? ;;
+  pqsab-small-replay) ./scripts/build-spamoor.sh; ./bin/pqsab run15; exit $? ;;
   pqsab-sponsor-reimburse) forge build --root sponsor --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run7; exit $? ;;
   pqsab-withdraw) ./scripts/build-spamoor.sh; ./bin/pqsab withdraw; exit $? ;;
   vouch-frames) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run6; exit $? ;;
@@ -76,7 +82,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,39p' "$0"; exit 2 ;;
+  *) sed -n '2,43p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

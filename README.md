@@ -207,6 +207,8 @@ All four spends were included with every frame status 1. Their frames, the same 
 
 `./run.sh pqsab-small-sizes` assembles one program per mode with `key_id` (and `ec_addr`) inlined and patched in by the constructor: 165 octets for `MODE_PQ`, 197 for `MODE_AND`, both under the 206 octet limit of a token-only output (226 before). `./run.sh pqsab-small` checked them on the devnet (run `runs/20261217T134740Z-pqsab-small`, 19 PASS, 0 FAIL): self-paid first spends 664,322 (`MODE_PQ`) and 726,274 (`MODE_AND`) gas, sponsored first spends of outputs that held nothing 854,770 and 916,722 with prefix state limits 436,050 and 485,010, within `MAX_VERIFY_STATE_GAS`. Details in [research/pqsab-devnet.md](research/pqsab-devnet.md), section 19.
 
+`./run.sh pqsab-small-negative` and `./run.sh pqsab-small-replay` send one transaction per check of the small programs that should fail it (wrong proof, wrong key, wrong or missing secp256k1 proof, mode octet against the build, replay of a spent output's proofs), each next to a valid control of the same layout. None of the negative cases was included; the valid controls were. The mode octet of the init code is not read by either build: a `MODE_PQ` program with octet 0x02 is spendable with the leanSPHINCS proof alone. Review table, tx hashes and run folders in [research/pqsab-devnet.md](research/pqsab-devnet.md), section 21.
+
 ### Token-only output: measurement plan
 
 [research/token-only-plan.md](research/token-only-plan.md) lists the cases for a token-only output under the 206 octet limit of `MAX_VERIFY_STATE_GAS` (226 build, small builds, a token plus 1 wei, reimbursement, a cap probe) with expected values (PAPER). Not run yet.

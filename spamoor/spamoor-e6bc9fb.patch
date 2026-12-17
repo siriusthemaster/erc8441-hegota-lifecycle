@@ -3566,12 +3566,633 @@ index 0000000..0def45f
 +		}
 +	}
 +}
+diff --git a/cmd/pqsab/c107.go b/cmd/pqsab/c107.go
+new file mode 100644
+index 0000000..b1c4e41
+--- /dev/null
++++ b/cmd/pqsab/c107.go
+@@ -0,0 +1,615 @@
++// Negative cases for the small account builds of row C-047 (row C-107): every check the
++// runtime makes gets one transaction that should fail it, plus replays of a spent
++// output. All cases use the sponsored layout with outputs that hold nothing (the
++// token-only case these builds exist for), so a rejected send strands no ETH.
++//
++//	pqsab run14   controls, wrong proof, wrong key, wrong mode and replay cases of both builds
++package main
++
++import (
++	"bytes"
++	"crypto/ecdsa"
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"strings"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/common/hexutil"
++	"github.com/ethereum/go-ethereum/crypto"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// negResult is one line of the negative case table.
++type negResult struct {
++	Case       string `json:"case"`
++	Build      string `json:"build"`
++	Check      string `json:"check"`
++	Expected   string `json:"expected"`
++	Hash       string `json:"hash"`
++	Included   bool   `json:"included"`
++	Block      uint64 `json:"block,omitempty"`
++	RPCError   string `json:"rpcError,omitempty"`
++	SendAnswer string `json:"sendAnswer"`
++	Note       string `json:"note,omitempty"`
++	Pool       string `json:"pool,omitempty"`
++}
++
++// funderIdle waits until the funder has no pending transaction (latest nonce equals
++// pending nonce) and refreshes the local nonce, since another process may share the key.
++func (r *runner) funderIdle(where string) {
++	for i := 0; i < 40; i++ {
++		latest := quantity(mustCall("eth_getTransactionCount", r.funder.Hex(), "latest")).Uint64()
++		pending := quantity(mustCall("eth_getTransactionCount", r.funder.Hex(), "pending")).Uint64()
++
++		if latest == pending {
++			r.nonce = latest
++
++			return
++		}
++
++		logf("%s: funder nonce latest %d, pending %d: waiting", where, latest, pending)
++		time.Sleep(3 * time.Second)
++	}
++
++	fatal("%s: funder still has a pending transaction after 120 s", where)
++}
++
++// smallOutputOctet is newSmallOutput with the mode octet of the init code set to octet,
++// whatever the build. The small constructors do not read the octet.
++func smallOutputOctet(name, secretsDir string, b *smallBuild, octet byte, ecAddr common.Address) *output {
++	o := newSmallOutput(name, secretsDir, b, ecAddr)
++	o.Mode = octet
++
++	immutables := make([]byte, 0, immutableBytes)
++	immutables = append(immutables, o.KeyID[:]...)
++	immutables = append(immutables, octet)
++	immutables = append(immutables, ecAddr.Bytes()...)
++
++	o.Initcode = append(append([]byte{}, b.Prefix...), immutables...)
++	o.Address = crypto.CreateAddress2(factory, o.Salt, crypto.Keccak256(o.Initcode))
++
++	return o
++}
++
++// resignK1 signs the secp256k1 proof frames again after a change to the signature hash.
++func (r *runner) resignK1(tx *txtypes.FrameTx, kinds []string, ecKey *ecdsa.PrivateKey) {
++	for i, kind := range kinds {
++		var err error
++
++		switch kind {
++		case "proof-sponsor":
++			err = tx.SignProof(i, r.funderKey)
++		case "proof-k1":
++			if ecKey != nil {
++				err = tx.SignProof(i, ecKey)
++			}
++		}
++
++		if err != nil {
++			fatal("sign %s: %v", kind, err)
++		}
++	}
++}
++
++// setProof replaces the claim message and the proof bytes of proof frame i.
++func setProof(tx *txtypes.FrameTx, i int, msg common.Hash, proof []byte) {
++	f := tx.Frames[i]
++	data := make([]byte, 0, txtypes.ProofClaimLength+len(proof))
++	data = append(append(append(data, f.Data[:32]...), msg[:]...), proof...)
++	f.Data = data
++}
++
++func indexOf(kinds []string, kind string) int {
++	for i, k := range kinds {
++		if k == kind {
++			return i
++		}
++	}
++
++	fatal("frame %s not in %v", kind, kinds)
++
++	return -1
++}
++
++func rpcErrorOf(answer string) string {
++	var decoded struct {
++		Error *rpcError `json:"error"`
++	}
++
++	if json.Unmarshal([]byte(answer), &decoded) == nil && decoded.Error != nil {
++		return decoded.Error.Message
++	}
++
++	return ""
++}
++
++func cmdRun14() {
++	r := newRunner("-pqsab-small-negative")
++
++	paymaster := common.HexToAddress(env("PAYMASTER", "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69"))
++	if !r.paymasterOf(paymaster) {
++		fatal("paymaster %s has no code or another owner", paymaster.Hex())
++	}
++
++	pmStart := balanceOf(paymaster)
++	funderStart := balanceOf(r.funder)
++	r.rep.Outputs["paymaster"] = paymaster.Hex()
++	r.info("funder holds %s wei at the start; paymaster %s holds %s wei", funderStart, paymaster.Hex(), pmStart)
++
++	builds := map[byte]*smallBuild{modePQ: newSmallBuild(modePQ), modeAND: newSmallBuild(modeAND)}
++	buildName := map[byte]string{modePQ: "small MODE_PQ (165)", modeAND: "small MODE_AND (197)"}
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++
++	optFor := func(b *smallBuild) spendOpts {
++		return spendOpts{
++			paymaster: &paymaster, sink: r.funder,
++			deployGas: envUint("DEPLOY_GAS", 16_288), deployState: uint64(len(b.Template))*txtypes.CostPerStateByte + accountState,
++			verifyGas: envUint("VERIFY_GAS", 6_000), payGas: envUint("PAY_GAS", 30_000),
++		}
++	}
++
++	newKey := func() *ecdsa.PrivateKey {
++		k, err := crypto.GenerateKey()
++		if err != nil {
++			fatal("key: %v", err)
++		}
++
++		return k
++	}
++
++	var results []negResult
++
++	negTimeout := 90 * time.Second
++
++	// expectRejected sends tx, which should not be included, and checks the output is
++	// unchanged afterwards (wantNonce, code as before).
++	expectRejected := func(name string, b *smallBuild, check, expected string, o *output, tx *txtypes.FrameTx, kinds []string, wantNonce uint64, wantCode []byte) {
++		r.funderIdle(name)
++
++		row := r.sendFrameTx(name, "negative", tx, kinds, negTimeout)
++		res := negResult{
++			Case: name, Build: buildName[b.Mode], Check: check, Expected: expected, Hash: row.Hash,
++			Included: row.Included, Block: row.Block, RPCError: rpcErrorOf(row.SendAnswer), SendAnswer: row.SendAnswer, Note: row.Note,
++		}
++		if byHash, _, err := call("eth_getTransactionByHash", row.Hash); err == nil {
++			res.Pool = "eth_getTransactionByHash: " + string(byHash)
++			if len(res.Pool) > 120 {
++				res.Pool = res.Pool[:120]
++			}
++		}
++
++		results = append(results, res)
++
++		r.check(!row.Included, "%s: not included (rpc error: %q; %s)", name, res.RPCError, res.Pool)
++		r.check(nonceOf(o.Address) == wantNonce, "%s: output nonce is still %d", name, wantNonce)
++		r.check(bytes.Equal(codeOf(o.Address), wantCode), "%s: output code unchanged (%d bytes)", name, len(wantCode))
++	}
++
++	// control sends a valid sponsored first spend of o and checks it.
++	control := func(name string, b *smallBuild, o *output, opt spendOpts) (*txtypes.FrameTx, []string, *txRow) {
++		r.rep.Outputs[name] = o.Address.Hex()
++		tx, kinds := r.spend(o, opt)
++
++		r.funderIdle(name)
++
++		row := r.sendFrameTx(name, "first-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: valid first spend %v included with all frame statuses 1", name, kinds)
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: code at the output equals the %s runtime", name, buildName[b.Mode])
++		// The account gets nonce 1 when the factory creates it and the frame transaction
++		// then increments it, so a deployed output has nonce 2 after its first spend.
++		r.check(nonceOf(o.Address) == 2, "%s: output nonce 2 after the first spend (1 from the creation, 1 from the tx)", name)
++
++		if row.Included {
++			r.check(strings.EqualFold(receiptPayer(row.Hash, r.dir), paymaster.Hex()), "%s: receipt payer is the paymaster", name)
++		}
++
++		return tx, kinds, row
++	}
++
++	pq, and := builds[modePQ], builds[modeAND]
++
++	// ---- controls: one valid first spend per build
++	ctlPQ := newSmallOutput("ctl-pq", r.secrets, pq, common.Address{})
++	ctlPQTx, ctlPQKinds, ctlPQRow := control("ctl-pq", pq, ctlPQ, optFor(pq))
++
++	ctlANDKey := newKey()
++	ctlAND := newSmallOutput("ctl-and", r.secrets, and, crypto.PubkeyToAddress(ctlANDKey.PublicKey))
++	optAND := optFor(and)
++	optAND.ecKey = ctlANDKey
++	ctlANDTx, ctlANDKinds, ctlANDRow := control("ctl-and", and, ctlAND, optAND)
++
++	if !ctlPQRow.framesOK() || !ctlANDRow.framesOK() {
++		r.flush()
++		fatal("a control failed; negative cases would show nothing")
++	}
++
++	// ---- MODE_PQ build: wrong proof
++	{
++		name := "pq-proof-bytes"
++		o := newSmallOutput(name, r.secrets, pq, common.Address{})
++		r.rep.Outputs[name] = o.Address.Hex()
++		tx, kinds := r.spend(o, optFor(pq))
++		tx.Frames[0].Data[txtypes.ProofClaimLength+txtypes.LeanSphincsPublicKeyLength+100] ^= 0x01
++		r.check(tx.VerifyProofs() != nil, "%s: the leanSPHINCS proof no longer verifies locally", name)
++		expectRejected(name, pq, "proof frame (protocol): leanSPHINCS signature with one bit flipped", "invalid proof, tx invalid", o, tx, kinds, 0, nil)
++	}
++
++	{
++		name := "pq-proof-other-msg"
++		o := newSmallOutput(name, r.secrets, pq, common.Address{})
++		r.rep.Outputs[name] = o.Address.Hex()
++		tx, kinds := r.spend(o, optFor(pq))
++		setProof(tx, 0, crypto.Keccak256Hash([]byte("C-107 other message")), make([]byte, txtypes.LeanSphincsProofLength))
++
++		if err := tx.SignProofLeanSphincs(0, o.key); err != nil {
++			fatal("sign: %v", err)
++		}
++
++		r.resignK1(tx, kinds, nil)
++		r.check(tx.VerifyProofs() == nil, "%s: every proof verifies locally (the leanSPHINCS one for another message)", name)
++		expectRejected(name, pq, "HASCLAIM(verifier, claim_key, sig_hash): valid proof of the right key for another message", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	// ---- MODE_PQ build: wrong key
++	{
++		name := "pq-wrong-key-data"
++		o := newSmallOutput(name, r.secrets, pq, common.Address{})
++		other := newOutput(name+"-other", r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		w := *o
++		w.key, w.ClaimKey, w.VerifyArg = other.key, other.ClaimKey, other.VerifyArg
++		tx, kinds := r.spend(&w, optFor(pq))
++		expectRejected(name, pq, "keccak256(frame.data) == key_id: valid proof and VERIFY data of another leanSPHINCS key", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	{
++		name := "pq-wrong-key-claim"
++		o := newSmallOutput(name, r.secrets, pq, common.Address{})
++		other := newOutput(name+"-other", r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		w := *o
++		w.key, w.ClaimKey = other.key, other.ClaimKey
++		tx, kinds := r.spend(&w, optFor(pq))
++		expectRejected(name, pq, "HASCLAIM(verifier, claim_key, sig_hash): right VERIFY data, valid proof only for another key", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	// ---- MODE_AND build: wrong or missing proofs
++	{
++		name := "and-no-k1"
++		k := newKey()
++		o := newSmallOutput(name, r.secrets, and, crypto.PubkeyToAddress(k.PublicKey))
++		r.rep.Outputs[name] = o.Address.Hex()
++		tx, kinds := r.spend(o, optFor(and))
++		expectRejected(name, and, "HASCLAIM(0x81a1, ec_addr, sig_hash): leanSPHINCS proof only, no secp256k1 proof", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	{
++		name := "and-wrong-k1"
++		o := newSmallOutput(name, r.secrets, and, crypto.PubkeyToAddress(newKey().PublicKey))
++		r.rep.Outputs[name] = o.Address.Hex()
++		opt := optFor(and)
++		opt.ecKey = newKey()
++		tx, kinds := r.spend(o, opt)
++		expectRejected(name, and, "HASCLAIM(0x81a1, ec_addr, sig_hash): valid secp256k1 proof of another key", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	{
++		name := "and-wrong-pq-key"
++		k := newKey()
++		o := newSmallOutput(name, r.secrets, and, crypto.PubkeyToAddress(k.PublicKey))
++		other := newOutput(name+"-other", r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		w := *o
++		w.key, w.ClaimKey = other.key, other.ClaimKey
++		opt := optFor(and)
++		opt.ecKey = k
++		tx, kinds := r.spend(&w, opt)
++		expectRejected(name, and, "HASCLAIM(verifier, claim_key, sig_hash) in MODE_AND: right secp256k1 proof, leanSPHINCS proof of another key", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	// ---- wrong mode: the mode octet of the init code against the build
++	{
++		name := "and-prefix-octet-01"
++		o := smallOutputOctet(name, r.secrets, and, modePQ, common.Address{})
++		r.rep.Outputs[name] = o.Address.Hex()
++		tx, kinds := r.spend(o, optFor(and))
++		expectRejected(name, and, "mode: MODE_AND program, init code mode octet 0x01 and ec_addr zero, spent as MODE_PQ (no secp256k1 proof)", "account reverts in VERIFY", o, tx, kinds, 0, nil)
++	}
++
++	{
++		// Not a rejection case: it records what the program does with a mode octet that
++		// does not match it. The draft's 226 byte build reads the octet; the small builds
++		// do not (C-047 open point 2).
++		name := "pq-prefix-octet-02"
++		k := newKey()
++		o := smallOutputOctet(name, r.secrets, pq, modeAND, crypto.PubkeyToAddress(k.PublicKey))
++		r.rep.Outputs[name] = o.Address.Hex()
++		tx, kinds := r.spend(o, optFor(pq))
++
++		r.funderIdle(name)
++
++		row := r.sendFrameTx(name, "first-spend", tx, kinds, 5*time.Minute)
++		results = append(results, negResult{
++			Case: name, Build: buildName[modePQ], Check: "mode: MODE_PQ program, init code mode octet 0x02 with an ec_addr, spent with the leanSPHINCS proof only",
++			Expected: "program ignores the octet: included", Hash: row.Hash, Included: row.Included, Block: row.Block,
++			RPCError: rpcErrorOf(row.SendAnswer), SendAnswer: row.SendAnswer, Note: row.Note,
++		})
++		r.check(row.framesOK(), "%s: included with all frame statuses 1: the small MODE_PQ program does not read the mode octet", name)
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: code at the output is the MODE_PQ runtime", name)
++	}
++
++	// ---- replay of the spent controls (account deployed, nonce 2)
++	{
++		name := "pq-replay-raw"
++		wrapped := txtypes.NewTx(ctlPQTx)
++
++		raw, err := wrapped.MarshalBinary()
++		if err != nil {
++			fatal("encode: %v", err)
++		}
++
++		r.funderIdle(name)
++
++		_, answer, sendErr := call("eth_sendRawTransaction", hexutil.Encode(raw))
++		r.save("rpc/"+name+".send.json", append(answer, '\n'))
++		time.Sleep(30 * time.Second)
++
++		res := negResult{
++			Case: name, Build: buildName[modePQ], Check: "nonce: the included first spend of ctl-pq sent again byte for byte",
++			Expected: "rejected (nonce used)", Hash: wrapped.Hash().Hex(), Included: true, Block: ctlPQRow.Block,
++			RPCError: rpcErrorOf(strings.TrimSpace(string(answer))), SendAnswer: strings.TrimSpace(string(answer)),
++			Note: "same hash as the control; included once, in the control's block",
++		}
++		results = append(results, res)
++		r.check(nonceOf(ctlPQ.Address) == 2, "%s: send error %v, answer %.200s; output nonce still 2", name, sendErr, res.SendAnswer)
++	}
++
++	oldPQHash, err := ctlPQTx.SigHash()
++	if err != nil {
++		fatal("sig hash: %v", err)
++	}
++
++	_, _, oldPQProof, _ := ctlPQTx.Frames[0].ProofClaim()
++
++	{
++		name := "pq-replay-proof-old-msg"
++		opt := optFor(pq)
++		opt.noDeploy, opt.nonce = true, nonceOf(ctlPQ.Address)
++		tx, kinds := r.spend(ctlPQ, opt)
++		setProof(tx, 0, oldPQHash, oldPQProof)
++		r.resignK1(tx, kinds, nil)
++		r.check(tx.VerifyProofs() == nil, "%s: the old proof verifies for its explicit message (the old sig_hash)", name)
++		expectRejected(name, pq, "HASCLAIM(..., sig_hash): new tx (current nonce) with the first spend's leanSPHINCS proof claimed for the old sig_hash", "account reverts in VERIFY", ctlPQ, tx, kinds, opt.nonce, ctlPQ.Runtime)
++	}
++
++	{
++		name := "pq-replay-proof-canonical"
++		opt := optFor(pq)
++		opt.noDeploy, opt.nonce = true, nonceOf(ctlPQ.Address)
++		tx, kinds := r.spend(ctlPQ, opt)
++		setProof(tx, 0, common.Hash{}, oldPQProof)
++		r.check(tx.VerifyProofs() != nil, "%s: the old proof does not verify for the new sig_hash locally", name)
++		expectRejected(name, pq, "proof frame (protocol): new tx (current nonce) with the first spend's leanSPHINCS proof for the canonical sig_hash", "invalid proof, tx invalid", ctlPQ, tx, kinds, opt.nonce, ctlPQ.Runtime)
++	}
++
++	{
++		name := "and-replay-proofs-old-msg"
++		oldANDHash, err := ctlANDTx.SigHash()
++		if err != nil {
++			fatal("sig hash: %v", err)
++		}
++
++		_, _, oldLean, _ := ctlANDTx.Frames[indexOf(ctlANDKinds, "proof")].ProofClaim()
++		_, _, oldK1, _ := ctlANDTx.Frames[indexOf(ctlANDKinds, "proof-k1")].ProofClaim()
++
++		opt := optFor(and)
++		opt.noDeploy, opt.nonce, opt.ecKey = true, nonceOf(ctlAND.Address), ctlANDKey
++		tx, kinds := r.spend(ctlAND, opt)
++		setProof(tx, indexOf(kinds, "proof"), oldANDHash, oldLean)
++		setProof(tx, indexOf(kinds, "proof-k1"), oldANDHash, oldK1)
++		r.resignK1(tx, kinds, nil)
++		r.check(tx.VerifyProofs() == nil, "%s: both old proofs verify for their explicit message (the old sig_hash)", name)
++		expectRejected(name, and, "HASCLAIM(..., sig_hash) for both keys: new tx (current nonce) with both proofs of the first spend claimed for the old sig_hash", "account reverts in VERIFY", ctlAND, tx, kinds, opt.nonce, ctlAND.Runtime)
++	}
++
++	_ = ctlPQKinds
++
++	// Controls for the replay cases: a valid spend with the same layout and nonce is
++	// included, so the rejections above come from the proofs, not from the nonce.
++	for _, c := range []struct {
++		name  string
++		o     *output
++		ecKey *ecdsa.PrivateKey
++		b     *smallBuild
++	}{{"ctl-pq-second-spend", ctlPQ, nil, pq}, {"ctl-and-second-spend", ctlAND, ctlANDKey, and}} {
++		opt := optFor(c.b)
++		opt.noDeploy, opt.nonce, opt.ecKey = true, nonceOf(c.o.Address), c.ecKey
++		tx, kinds := r.spend(c.o, opt)
++
++		r.funderIdle(c.name)
++
++		row := r.sendFrameTx(c.name, "second-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: valid spend with nonce %d %v included with all frame statuses 1", c.name, opt.nonce, kinds)
++		r.check(nonceOf(c.o.Address) == opt.nonce+1, "%s: output nonce %d afterwards", c.name, opt.nonce+1)
++	}
++
++	// ---- end: paymaster back to its start balance, summary
++	if took := new(big.Int).Sub(pmStart, balanceOf(paymaster)); took.Sign() > 0 {
++		r.funderIdle("top-up")
++		r.transfer("paymaster", "top-up", paymaster, took)
++	}
++
++	r.check(balanceOf(paymaster).Cmp(pmStart) >= 0, "paymaster holds %s wei at the end, at least the %s wei of the start", balanceOf(paymaster), pmStart)
++	r.funderIdle("end")
++	r.info("funder nonce latest = pending = %d at the end", r.nonce)
++	r.info("funder holds %s wei at the end (%s wei less than at the start)", balanceOf(r.funder), new(big.Int).Sub(funderStart, balanceOf(r.funder)))
++
++	body, _ := json.MarshalIndent(results, "", "  ")
++	r.save("negatives.json", append(body, '\n'))
++
++	var md strings.Builder
++
++	md.WriteString("| case | build | check targeted | expected | included | RPC error | tx |\n|---|---|---|---|---|---|---|\n")
++
++	for _, x := range results {
++		fmt.Fprintf(&md, "| %s | %s | %s | %s | %v | %s | `%s` |\n", x.Case, x.Build, x.Check, x.Expected, x.Included, x.RPCError, x.Hash)
++	}
++
++	r.save("negatives.md", []byte(md.String()))
++	r.flush()
++	logf("report: %s/report.md, %s/negatives.md", r.dir, r.dir)
++}
++
++// cmdRun15 repeats the replay cases in the self-paid layout (proof, self_verify, user_op),
++// which every client's pool admits, with a valid spend at the same nonce as control. The
++// sponsored layout without a deploy frame is refused by some clients' pool policy, so
++// run14's replay rows have no control.
++//
++//	pqsab run15   per build: first spend that keeps the ETH, replays at the next nonce,
++//	              then a valid spend at that nonce with higher fees that sweeps the ETH back
++func cmdRun15() {
++	r := newRunner("-pqsab-small-replay")
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 20_000_000_000_000_000))
++	funderStart := balanceOf(r.funder)
++	r.info("funder holds %s wei at the start", funderStart)
++
++	builds := map[byte]*smallBuild{modePQ: newSmallBuild(modePQ), modeAND: newSmallBuild(modeAND)}
++	buildName := map[byte]string{modePQ: "small MODE_PQ (165)", modeAND: "small MODE_AND (197)"}
++	baseFee, baseTip := new(big.Int).Set(r.feeCap), new(big.Int).Set(r.tipCap)
++
++	var results []negResult
++
++	for _, mode := range []byte{modePQ, modeAND} {
++		b := builds[mode]
++		tag := map[byte]string{modePQ: "pq", modeAND: "and"}[mode]
++
++		var ecKey *ecdsa.PrivateKey
++
++		var ecAddr common.Address
++
++		if mode == modeAND {
++			k, err := crypto.GenerateKey()
++			if err != nil {
++				fatal("key: %v", err)
++			}
++
++			ecKey, ecAddr = k, crypto.PubkeyToAddress(k.PublicKey)
++		}
++
++		o := newSmallOutput(tag+"-self", r.secrets, b, ecAddr)
++		r.rep.Outputs[o.Name] = o.Address.Hex()
++
++		r.funderIdle(o.Name)
++		r.transfer(o.Name, "fund-output", o.Address, fund)
++
++		// First spend that keeps the ETH (an empty batch), so the account can pay again.
++		opt := spendOpts{
++			ecKey: ecKey, sink: r.funder, batch: []byte{},
++			deployGas: envUint("DEPLOY_GAS", 16_288), deployState: uint64(len(b.Template)) * txtypes.CostPerStateByte,
++			verifyGas: envUint("VERIFY_GAS", 6_000),
++		}
++		r.feeCap, r.tipCap = baseFee, baseTip
++		first, firstKinds := r.spend(o, opt)
++
++		r.funderIdle(o.Name)
++
++		row := r.sendFrameTx(o.Name, "first-spend", first, firstKinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: self-paid first spend %v included with all frame statuses 1", o.Name, firstKinds)
++
++		if !row.framesOK() {
++			r.flush()
++			fatal("%s: first spend failed", o.Name)
++		}
++
++		nonce := nonceOf(o.Address)
++		r.check(nonce == 2, "%s: output nonce %d after the first spend", o.Name, nonce)
++
++		oldHash, err := first.SigHash()
++		if err != nil {
++			fatal("sig hash: %v", err)
++		}
++
++		next := spendOpts{ecKey: ecKey, sink: r.funder, batch: []byte{}, noDeploy: true, nonce: nonce, verifyGas: envUint("VERIFY_GAS", 6_000)}
++
++		for _, c := range []struct {
++			name      string
++			canonical bool
++		}{{tag + "-self-replay-old-msg", false}, {tag + "-self-replay-canonical", true}} {
++			tx, kinds := r.spend(o, next)
++
++			for _, kind := range []string{"proof", "proof-k1"} {
++				if kind == "proof-k1" && ecKey == nil {
++					continue
++				}
++
++				_, _, old, _ := first.Frames[indexOf(firstKinds, kind)].ProofClaim()
++				msg := oldHash
++
++				if c.canonical {
++					msg = common.Hash{}
++				}
++
++				setProof(tx, indexOf(kinds, kind), msg, old)
++			}
++
++			check := "HASCLAIM(..., sig_hash): new tx at the current nonce with the first spend's proofs claimed for the old sig_hash"
++			expected := "account reverts in VERIFY"
++
++			if c.canonical {
++				check = "proof frame (protocol): new tx at the current nonce with the first spend's proofs for the canonical sig_hash"
++				expected = "invalid proof, tx invalid"
++				r.check(tx.VerifyProofs() != nil, "%s: the old proofs do not verify for the new sig_hash locally", c.name)
++			} else {
++				r.check(tx.VerifyProofs() == nil, "%s: the old proofs verify for their explicit message (the old sig_hash)", c.name)
++			}
++
++			r.funderIdle(c.name)
++
++			nrow := r.sendFrameTx(c.name, "negative", tx, kinds, 90*time.Second)
++			res := negResult{
++				Case: c.name, Build: buildName[mode], Check: check, Expected: expected, Hash: nrow.Hash,
++				Included: nrow.Included, Block: nrow.Block, RPCError: rpcErrorOf(nrow.SendAnswer), SendAnswer: nrow.SendAnswer, Note: nrow.Note,
++			}
++
++			if byHash, _, err := call("eth_getTransactionByHash", nrow.Hash); err == nil {
++				res.Pool = "eth_getTransactionByHash: " + string(byHash)
++				if len(res.Pool) > 120 {
++					res.Pool = res.Pool[:120]
++				}
++			}
++
++			results = append(results, res)
++			r.check(!nrow.Included, "%s: not included (rpc error: %q; %s)", c.name, res.RPCError, res.Pool)
++			r.check(nonceOf(o.Address) == nonce, "%s: output nonce is still %d", c.name, nonce)
++		}
++
++		// Control: a valid spend at the same nonce with fee caps doubled (a replacement if a
++		// node kept a replay), sweeping the ETH back to the funder.
++		r.feeCap, r.tipCap = new(big.Int).Mul(baseFee, big.NewInt(2)), new(big.Int).Mul(baseTip, big.NewInt(2))
++		next.batch = nil
++		tx, kinds := r.spend(o, next)
++
++		r.funderIdle(o.Name)
++
++		crow := r.sendFrameTx(o.Name+"-second-spend", "control", tx, kinds, 5*time.Minute)
++		r.check(crow.framesOK(), "%s: valid spend at nonce %d %v included with all frame statuses 1", o.Name, nonce, kinds)
++		r.check(nonceOf(o.Address) == nonce+1, "%s: output nonce %d afterwards", o.Name, nonce+1)
++		r.info("%s: output balance %s wei left after the sweep (unused fee budget refund)", o.Name, balanceOf(o.Address))
++		r.feeCap, r.tipCap = baseFee, baseTip
++	}
++
++	r.funderIdle("end")
++	r.info("funder nonce latest = pending = %d at the end", r.nonce)
++	r.info("funder holds %s wei at the end (%s wei less than at the start)", balanceOf(r.funder), new(big.Int).Sub(funderStart, balanceOf(r.funder)))
++
++	body, _ := json.MarshalIndent(results, "", "  ")
++	r.save("negatives.json", append(body, '\n'))
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..ad57f1e
+index 0000000..48c9414
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1060 @@
+@@ -0,0 +1,1064 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -4626,10 +5247,14 @@ index 0000000..ad57f1e
 +		cmdInitcodeSmall()
 +	case len(os.Args) == 2 && os.Args[1] == "run13":
 +		cmdRun13()
++	case len(os.Args) == 2 && os.Args[1] == "run14":
++		cmdRun14()
++	case len(os.Args) == 2 && os.Args[1] == "run15":
++		cmdRun15()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | run12 | run13 | initcode-small | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | run12 | run13 | run14 | run15 | initcode-small | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex
