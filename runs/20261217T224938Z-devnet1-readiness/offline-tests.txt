@@ -1,0 +1,13 @@
+ok   mainnet id refused: exit 2, methods ['eth_chainId']
+ok   devnet-0 refused: exit 2, methods ['eth_chainId']
+ok   devnet-0 refused even as expected id: exit 2, methods ['eth_chainId']
+ok   sepolia id refused: exit 2, methods ['eth_chainId']
+ok   wrong chain id refused: exit 2, methods ['eth_chainId']
+ok   public expected id refused: exit 2, methods ['eth_chainId']
+ok   no 8141 support: exit 1, methods ['eth_call', 'eth_chainId', 'eth_getBalance', 'eth_getBlockByNumber', 'web3_clientVersion']
+ok   missing keyfile: exit 1, methods ['eth_call', 'eth_chainId', 'eth_getBalance', 'eth_getBlockByNumber', 'web3_clientVersion']
+ok   check only: exit 0, methods ['eth_call', 'eth_chainId', 'eth_getBalance', 'eth_getBlockByNumber', 'web3_clientVersion']
+ok   1337 never runs: exit 0, methods ['eth_call', 'eth_chainId', 'eth_getBalance', 'eth_getBlockByNumber', 'web3_clientVersion']
+ok   chain id changes before run: exit 2, methods ['eth_call', 'eth_chainId', 'eth_getBalance', 'eth_getBlockByNumber', 'web3_clientVersion']
+ok   all pass runs the stub: exit 0, methods ['eth_call', 'eth_chainId', 'eth_getBalance', 'eth_getBlockByNumber', 'web3_clientVersion']
+12 of 12 pass

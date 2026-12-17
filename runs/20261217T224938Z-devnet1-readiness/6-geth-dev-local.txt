@@ -1,0 +1,14 @@
+$ ALLOW_LOCAL_DEV=1 RPC_URL=http://127.0.0.1:18545 KEYFILE=$SCRATCH/dummy.keyfile EXPECT_FUNDER=0x71562b71999873db5b286df957af199ec94617f7 PQ_MEASURE_DIR=~/wt/c/pq-measure-c126 ./scripts/devnet1-readiness.py
+PASS  rpc: RPC_URL given: http://127.0.0.1:18545
+INFO  expected chain id: local dev chain, no devnet-1 id needed
+PASS  chain id guard: eth_chainId 1337 allowed
+INFO  client: Geth/v1.17.12-unstable-189a6185-20261217/darwin-arm64/go1.27.1
+PASS  head: block 89, 1 s old (limit 300)
+PASS  eip-8141 opcode probe: eth_call 0x6000b0 -> {"code": -32000, "message": "no frame transaction context"}
+PASS  eip-8141: supported
+PASS  keyfile: exists (not opened)
+PASS  funder balance: 0x71562b71999873db5b286df957af199ec94617f7 holds 115792089237316195423570985008687907853269984665640564039457584007913129639927 wei
+PASS  run script: ~/wt/c/pq-measure-c126/eip8141/stealth-sendall-demo/run-devnet1.sh
+INFO  run: local dev chain: run step skipped; would run bash ~/wt/c/pq-measure-c126/eip8141/stealth-sendall-demo/run-devnet1.sh
+verdict: all checks pass on the local dev chain (nothing sent) (exit 0)
+exit=0

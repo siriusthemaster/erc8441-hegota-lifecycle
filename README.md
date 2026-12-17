@@ -211,6 +211,10 @@ All four spends were included with every frame status 1. Their frames, the same 
 
 [research/token-only-plan.md](research/token-only-plan.md) lists the cases for a token-only output under the 206 octet limit of `MAX_VERIFY_STATE_GAS` (226 build, small builds, a token plus 1 wei, reimbursement, a cap probe) with expected values (PAPER). Not run yet.
 
+### hegota-devnet-1 readiness check (17 December 2026)
+
+`scripts/devnet1-readiness.py` looks for hegota-devnet-1 under the ethpandaops names (`rpc.hegota-devnet-1.ethpandaops.io`, `config.`, `dora.` and the `rpc-<cl>-<el>-1.srv.` node names), reads the expected chain id from `HEGOTA_DEVNET1_CHAIN_ID` or the published genesis, refuses hegota-devnet-0, mainnet, public testnets and L2s by chain id, checks the head age and EIP-8141 support (an `eth_call` of `PUSH1 0, TXPARAM`, else a scan of recent blocks for a type 0x6 transaction), checks that the run inputs exist (the key file is not opened), and only then runs the C-126 stealth sweep (`run-devnet1.sh` in pq-measure). `--check-only` stops before the run. Exit 0: not up yet, or ready. Exit 1: up but not ready. Exit 2: refused. On 17 Dec 2026 none of the devnet-1 names resolve, so it exits 0 with "not up yet". Test runs (devnet-0 refused, local geth --dev passes without a run step, anvil fails the EIP-8141 check, 12 mock cases) are in `runs/20261217T224938Z-devnet1-readiness`.
+
 ## SLH-DSA-SHA2-128s corpus and txpool test
 
 [corpus/slhdsa-128s](corpus/slhdsa-128s) holds 38 SLH-DSA-SHA2-128s cases (32 valid, 6 negative), a cross-check with `@noble/post-quantum` 0.8.0 that agrees on 38 of 38, and the recorded results of sending them as contract-verified EIP-8141 proof frames to the public hegota-devnet-0 RPC on 15 December 2026: 38 cases at 4 validation prefix budgets, 152 sends, and none of the 152 was included on chain. All signed transactions, raw RPC answers and a tx hash per send are included, with offline scripts to recompute the summary.

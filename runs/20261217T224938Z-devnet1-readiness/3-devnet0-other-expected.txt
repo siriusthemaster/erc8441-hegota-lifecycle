@@ -1,0 +1,6 @@
+$ RPC_URL=https://rpc.hegota-devnet-0.ethpandaops.io HEGOTA_DEVNET1_CHAIN_ID=705632406 KEYFILE=$SCRATCH/dummy.keyfile EXPECT_FUNDER=0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B PQ_MEASURE_DIR=~/wt/c/pq-measure-c126 ./scripts/devnet1-readiness.py
+PASS  rpc: RPC_URL given: https://rpc.hegota-devnet-0.ethpandaops.io
+PASS  expected chain id: HEGOTA_DEVNET1_CHAIN_ID 705632406
+FAIL  chain id guard: chain id 705632405 is hegota-devnet-0; never sent to
+verdict: refused: chain id 705632405 is hegota-devnet-0; never sent to (exit 2)
+exit=2

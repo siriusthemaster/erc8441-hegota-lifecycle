@@ -1,0 +1,9 @@
+# eth_call {data: 0x6000b0} (PUSH1 0, TXPARAM) per client, hegota-devnet-0 (devnet), read only, 2026-12-17T22:49:56Z
+# via https://rpc.hegota-devnet-0.ethpandaops.io with X-ERPC-Use-Upstream: *-<client>-1* and X-ERPC-Skip-Cache-Read: true
+geth	{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"no frame transaction context"}}	
+besu	{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"Transaction processing could not be completed due to an exception (Bad instruction)"}}	
+erigon	{"jsonrpc":"2.0","id":1,"error":{"message":"opcode requires a frame transaction","code":-32603}}	
+reth	{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"EVM error: OpcodeNotFound"}}	
+nimbusel	{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"Opcode Dispatch Error: EvmInvalidParam, depth=1"}}	
+nethermind	{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"invalid instruction"}}	
+ethrex	{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"execution halted: reason=Invalid Opcode, gas_used=50000000"}}	

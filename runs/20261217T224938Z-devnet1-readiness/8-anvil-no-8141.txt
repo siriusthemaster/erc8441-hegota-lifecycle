@@ -1,0 +1,14 @@
+$ RPC_URL=http://127.0.0.1:18546 HEGOTA_DEVNET1_CHAIN_ID=4242 KEYFILE=$SCRATCH/dummy.keyfile EXPECT_FUNDER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 PQ_MEASURE_DIR=~/wt/c/pq-measure-c126 SCAN_BLOCKS=8 ./scripts/devnet1-readiness.py
+PASS  rpc: RPC_URL given: http://127.0.0.1:18546
+PASS  expected chain id: HEGOTA_DEVNET1_CHAIN_ID 4242
+PASS  chain id guard: eth_chainId 4242 allowed
+INFO  client: anvil/v1.10.1
+PASS  head: block 89, 1 s old (limit 300)
+INFO  eip-8141 opcode probe: eth_call 0x6000b0 -> {"code": -32003, "message": "EVM error OpcodeNotFound"}
+INFO  eip-8141 type 0x6 scan: none in the last 8 blocks
+FAIL  eip-8141: no frame opcode and no type 0x6 tx seen
+PASS  keyfile: exists (not opened)
+PASS  funder balance: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 holds 10000000000000000000000 wei
+PASS  run script: ~/wt/c/pq-measure-c126/eip8141/stealth-sendall-demo/run-devnet1.sh
+verdict: devnet up, not ready: eip-8141 (exit 1)
+exit=1

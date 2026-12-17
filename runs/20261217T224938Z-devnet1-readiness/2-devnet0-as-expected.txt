@@ -1,0 +1,6 @@
+$ RPC_URL=https://rpc.hegota-devnet-0.ethpandaops.io HEGOTA_DEVNET1_CHAIN_ID=705632405 ./scripts/devnet1-readiness.py
+PASS  rpc: RPC_URL given: https://rpc.hegota-devnet-0.ethpandaops.io
+PASS  expected chain id: HEGOTA_DEVNET1_CHAIN_ID 705632405
+FAIL  chain id guard: chain id 705632405 is hegota-devnet-0; never sent to
+verdict: refused: chain id 705632405 is hegota-devnet-0; never sent to (exit 2)
+exit=2
