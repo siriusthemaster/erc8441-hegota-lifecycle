@@ -3568,10 +3568,10 @@ index 0000000..0def45f
 +}
 diff --git a/cmd/pqsab/c108.go b/cmd/pqsab/c108.go
 new file mode 100644
-index 0000000..7da4318
+index 0000000..2f28f17
 --- /dev/null
 +++ b/cmd/pqsab/c108.go
-@@ -0,0 +1,642 @@
+@@ -0,0 +1,712 @@
 +package main
 +
 +// Offline tooling items of research/next-devnet-plan.md (C-108). Both commands only read:
@@ -3679,6 +3679,28 @@ index 0000000..7da4318
 +	return nil, raw, upstream, err
 +}
 +
++// upstreamServes reports whether the upstream the balancer named in X-Erpc-Upstream is a
++// node of client. eRPC on hegota-devnet-0 names upstreams by URL, rpc-<cl>-<client>-<n>.srv...
++// (C-119, live), so the client name sits between dashes. An empty upstream (no balancer
++// header) is not confirmed either way; callers record it as "unconfirmed".
++func upstreamServes(upstream, client string) bool {
++	return strings.Contains(upstream, "-"+client+"-")
++}
++
++// pinState is "confirmed" when the named upstream serves client, "unconfirmed" without an
++// X-Erpc-Upstream header, and "other upstream" when the balancer answered from a node of
++// another client (pin ignored or failover).
++func pinState(upstream, client string) string {
++	switch {
++	case upstream == "":
++		return "unconfirmed"
++	case upstreamServes(upstream, client):
++		return "confirmed"
++	default:
++		return "other upstream"
++	}
++}
++
 +// frameGas is one frame of a receipt after the normalisation rule (txtypes decoder).
 +type frameGas struct {
 +	Status    uint64 `json:"status"`
@@ -3690,6 +3712,7 @@ index 0000000..7da4318
 +type clientAnswer struct {
 +	Client         string     `json:"client"`
 +	Upstream       string     `json:"upstream,omitempty"`
++	Pin            string     `json:"pin,omitempty"`
 +	Error          string     `json:"error,omitempty"`
 +	Form           string     `json:"form,omitempty"`
 +	StatusMismatch bool       `json:"topLevelStatus0x0AllFrames1,omitempty"`
@@ -3752,10 +3775,15 @@ index 0000000..7da4318
 +		a := &clientAnswer{Client: c}
 +		result, _, upstream, err := callUpstream(c, "eth_getTransactionReceipt", hash)
 +		a.Upstream = upstream
++		a.Pin = pinState(upstream, c)
 +
-+		if err != nil {
++		switch {
++		case err != nil:
 +			a.Error = err.Error()
-+		} else {
++		case a.Pin == "other upstream":
++			// The answer belongs to another client: never count it as this client's.
++			a.Error = fmt.Sprintf("pin not honoured: asked %s, answered by %s", c, upstream)
++		default:
 +			decodeAnswer(a, result)
 +		}
 +
@@ -3864,6 +3892,8 @@ index 0000000..7da4318
 +	Txs      []*perClientTx `json:"txs"`
 +	Agree    int            `json:"agree"`
 +	Differ   int            `json:"differ"`
++	// PinNotConfirmed counts answers whose upstream was missing or another client's.
++	PinNotConfirmed int `json:"pinNotConfirmed"`
 +}
 +
 +// storedFrameReceipts lists the stored frame transaction receipts of a run folder:
@@ -3945,9 +3975,14 @@ index 0000000..7da4318
 +		}
 +
 +		for _, a := range answers {
++			if a.Pin != "confirmed" {
++				sum.PinNotConfirmed++
++			}
++
 +			envelope, _ := json.MarshalIndent(map[string]any{
 +				"fetched":         sum.Fetched + ", eth_getTransactionReceipt via " + rpcURL + " with headers X-ERPC-Use-Upstream: *-" + a.Client + "-1* and X-ERPC-Skip-Cache-Read: true",
 +				"x-erpc-upstream": a.Upstream,
++				"pin":             a.Pin,
 +				"error":           a.Error,
 +				"result":          a.raw,
 +			}, "", " ")
@@ -3973,6 +4008,12 @@ index 0000000..7da4318
 +
 +	fmt.Fprintf(&b, "# Receipts per client: %s\n\n", sum.RunDir)
 +	fmt.Fprintf(&b, "Read only (no key, no transaction). %s, fetched %s UTC. %d transactions agree, %d differ.\n\n", sum.RPC, sum.Fetched, sum.Agree, sum.Differ)
++
++	if sum.PinNotConfirmed == 0 {
++		fmt.Fprintf(&b, "Every answer came from an upstream of the client asked (X-Erpc-Upstream).\n\n")
++	} else {
++		fmt.Fprintf(&b, "%d answers not confirmed as the client asked (no X-Erpc-Upstream header, or another client's upstream; see pin in each answer).\n\n", sum.PinNotConfirmed)
++	}
 +	fmt.Fprintf(&b, "| tx | stored form | %s | frames from | agree |\n|---|---|%s---|---|\n", strings.Join(sum.Clients, " | "), strings.Repeat("---|", len(sum.Clients)))
 +
 +	for _, tx := range sum.Txs {
@@ -3980,6 +4021,8 @@ index 0000000..7da4318
 +
 +		for _, a := range tx.Answers {
 +			switch {
++			case a.Pin == "other upstream":
++				cells = append(cells, "other upstream")
 +			case a.Error != "":
 +				cells = append(cells, "error")
 +			case a.StatusMismatch:
@@ -4054,8 +4097,10 @@ index 0000000..7da4318
 +	Explorer string            `json:"explorer"`
 +	Checked  string            `json:"checkedUTC"`
 +	Heads    map[string]uint64 `json:"headsPerClient,omitempty"`
-+	Checks   []preflightCheck  `json:"checks"`
-+	OK       bool              `json:"ok"`
++	// Upstreams is the X-Erpc-Upstream of each per-client head answer.
++	Upstreams map[string]string `json:"upstreamsPerClient,omitempty"`
++	Checks    []preflightCheck  `json:"checks"`
++	OK        bool              `json:"ok"`
 +}
 +
 +func (p *preflightReport) add(name string, ok bool, format string, args ...any) {
@@ -4111,17 +4156,33 @@ index 0000000..7da4318
 +
 +	// Head per client behind the balancer (A6): spread of the answering clients.
 +	p.Heads = map[string]uint64{}
++	p.Upstreams = map[string]string{}
 +
 +	var lo, hi uint64
 +
 +	missing := []string{}
++	unconfirmed := []string{}
 +
 +	for _, c := range receiptClients {
-+		result, _, _, err := callUpstream(c, "eth_blockNumber")
++		result, _, upstream, err := callUpstream(c, "eth_blockNumber")
++		if upstream != "" {
++			p.Upstreams[c] = upstream
++		}
++
 +		if err != nil {
 +			missing = append(missing, c)
 +
 +			continue
++		}
++
++		switch pinState(upstream, c) {
++		case "other upstream":
++			// A head from another client's node says nothing about this client.
++			missing = append(missing, c+" (answered by "+upstream+")")
++
++			continue
++		case "unconfirmed":
++			unconfirmed = append(unconfirmed, c)
 +		}
 +
 +		n, err := rpcQuantity(result)
@@ -4148,6 +4209,10 @@ index 0000000..7da4318
 +		detail := fmt.Sprintf("%d clients answered, heads %d to %d (spread %d, limit %d)", len(p.Heads), lo, hi, hi-lo, maxSpread)
 +		if len(missing) > 0 {
 +			detail += "; no answer: " + strings.Join(missing, ", ")
++		}
++
++		if len(unconfirmed) > 0 {
++			detail += "; pin not confirmed (no X-Erpc-Upstream): " + strings.Join(unconfirmed, ", ")
 +		}
 +
 +		p.add("heads per client", hi-lo <= maxSpread, "%s", detail)
@@ -4177,7 +4242,12 @@ index 0000000..7da4318
 +		case err1 != nil || err2 != nil || e3 != nil || e4 != nil:
 +			p.add("funder nonce", false, "eth_getTransactionCount: %v %v", err1, err2)
 +		default:
-+			p.add("funder nonce", l == q, "%s latest %d, pending %d", funder, l, q)
++			detail := fmt.Sprintf("%s latest %d, pending %d", funder, l, q)
++			if q > l {
++				detail += fmt.Sprintf(" (%d pending tx in the pool; wait or check who else sends from this address)", q-l)
++			}
++
++			p.add("funder nonce", l == q, "%s", detail)
 +		}
 +	}
 +
@@ -4216,10 +4286,10 @@ index 0000000..7da4318
 +}
 diff --git a/cmd/pqsab/c108_test.go b/cmd/pqsab/c108_test.go
 new file mode 100644
-index 0000000..2a88627
+index 0000000..9ca3cb7
 --- /dev/null
 +++ b/cmd/pqsab/c108_test.go
-@@ -0,0 +1,544 @@
+@@ -0,0 +1,711 @@
 +package main
 +
 +// Offline tests of the C-108 tooling: a local HTTP server stands in for the eRPC balancer
@@ -4762,6 +4832,173 @@ index 0000000..2a88627
 +
 +	if p := run(good()); p.OK || failed(p)[0] != "explorer" {
 +		t.Errorf("explorer check: failed %v", failed(p))
++	}
++}
++
++// TestUpstreamPin (C-119): the upstream names the live hegota-devnet-0 balancer returned,
++// and the pin state the tools derive from them.
++func TestUpstreamPin(t *testing.T) {
++	live := map[string]string{
++		"geth":       "https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io",
++		"nethermind": "https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io",
++		"reth":       "https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io",
++		"ethrex":     "https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io",
++		"erigon":     "https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io",
++		"nimbusel":   "https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io",
++		"besu":       "https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io",
++	}
++
++	for _, asked := range receiptClients {
++		for client, upstream := range live {
++			want := "other upstream"
++			if client == asked {
++				want = "confirmed"
++			}
++
++			if got := pinState(upstream, asked); got != want {
++				t.Errorf("asked %s, upstream %s: pin %q, want %q", asked, upstream, got, want)
++			}
++		}
++	}
++
++	if got := pinState("", "geth"); got != "unconfirmed" {
++		t.Errorf("no header: pin %q, want unconfirmed", got)
++	}
++}
++
++// TestRefetchPinIgnored (C-119): the balancer answers the erigon request from a geth node
++// (pin ignored or failover) and sends no X-Erpc-Upstream for nimbusel. The erigon answer must
++// not count as erigon's, even though its frames differ, and both answers are counted as not
++// confirmed in the summary.
++func TestRefetchPinIgnored(t *testing.T) {
++	raw := storedReceipt(t, deployFrameTx)
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		switch client {
++		case "erigon":
++			rc := renderForm(t, raw, "combined")
++			rc["frameReceipts"].([]map[string]any)[1]["gasUsed"] = "0x1"
++
++			return rc, "https://rpc-lighthouse-geth-1.example"
++		case "nimbusel":
++			return renderForm(t, raw, clientForm[client]), ""
++		}
++
++		return renderForm(t, raw, clientForm[client]), "https://rpc-cl-" + client + "-1.example"
++	})
++
++	answers := fetchPerClient("0x"+strings.Repeat("ef", 32), receiptClients)
++
++	for _, a := range answers {
++		want := "confirmed"
++
++		switch a.Client {
++		case "erigon":
++			want = "other upstream"
++
++			if !strings.Contains(a.Error, "pin not honoured") || len(a.Frames) != 0 {
++				t.Errorf("erigon answer from geth: error %q, frames %d", a.Error, len(a.Frames))
++			}
++		case "nimbusel":
++			want = "unconfirmed"
++		}
++
++		if a.Pin != want {
++			t.Errorf("%s: pin %q, want %q", a.Client, a.Pin, want)
++		}
++	}
++
++	if diffs := compareAnswers(answers); len(diffs) != 0 {
++		t.Errorf("the misrouted answer was compared: %q", diffs)
++	}
++
++	dir := t.TempDir()
++	run := filepath.Join(dir, "run")
++
++	if err := os.MkdirAll(filepath.Join(run, "receipts"), 0o755); err != nil {
++		t.Fatal(err)
++	}
++
++	if err := os.WriteFile(filepath.Join(run, "receipts", deployFrameTx+".json"), raw, 0o644); err != nil {
++		t.Fatal(err)
++	}
++
++	sum, err := refetchRun(run, filepath.Join(run, "receipts-per-client"), receiptClients)
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	if sum.PinNotConfirmed != 2 || !strings.Contains(perClientMarkdown(sum), "| other upstream |") {
++		t.Errorf("pinNotConfirmed %d, want 2; markdown:\n%s", sum.PinNotConfirmed, perClientMarkdown(sum))
++	}
++}
++
++// TestPreflightPin (C-119): a head answered by another client's node is not that client's
++// head, a missing header is named, and a pending gap names the number of pending txs.
++func TestPreflightPin(t *testing.T) {
++	now := time.Unix(1_800_000_000, 0)
++	funder := "0x" + strings.Repeat("22", 20)
++	pendingGap := uint64(0)
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		switch method {
++		case "eth_chainId":
++			return hexq(705632405), ""
++		case "eth_getBlockByNumber":
++			return map[string]string{"number": hexq(22400), "timestamp": hexq(uint64(now.Unix() - 3))}, ""
++		case "eth_blockNumber":
++			switch client {
++			case "erigon":
++				return hexq(22300), "https://rpc-lighthouse-geth-1.example" // geth node, far behind
++			case "besu":
++				return hexq(22400), ""
++			}
++
++			return hexq(22400), "https://rpc-cl-" + client + "-1.example"
++		case "eth_getCode":
++			return factoryWithCreate2, ""
++		case "eth_getTransactionCount":
++			var tag string
++			_ = json.Unmarshal(params[1], &tag)
++
++			if tag == "pending" {
++				return hexq(0x9b + pendingGap), ""
++			}
++
++			return hexq(0x9b), ""
++		}
++
++		return nil, ""
++	})
++
++	oldExplorer := explorer
++	explorer = "https://explorer.next-devnet.example"
++
++	defer func() { explorer = oldExplorer }()
++
++	p := preflight(now, funder, 120*time.Second, 4)
++	if !p.OK {
++		t.Fatalf("misrouted erigon head must be left out, not fail the spread: %+v", p.Checks)
++	}
++
++	var heads string
++
++	for _, c := range p.Checks {
++		if c.Name == "heads per client" {
++			heads = c.Detail
++		}
++	}
++
++	if _, ok := p.Heads["erigon"]; ok || !strings.Contains(heads, "erigon (answered by https://rpc-lighthouse-geth-1.example)") ||
++		!strings.Contains(heads, "pin not confirmed (no X-Erpc-Upstream): besu") || p.Upstreams["erigon"] != "https://rpc-lighthouse-geth-1.example" {
++		t.Errorf("heads detail %q, heads %v, upstreams %v", heads, p.Heads, p.Upstreams)
++	}
++
++	pendingGap = 3
++
++	p = preflight(now, funder, 120*time.Second, 4)
++	if p.OK || !strings.Contains(p.Checks[len(p.Checks)-1].Detail, "latest 155, pending 158 (3 pending tx") {
++		t.Errorf("pending gap: %+v", p.Checks[len(p.Checks)-1])
 +	}
 +}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go

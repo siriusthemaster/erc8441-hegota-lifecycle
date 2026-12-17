@@ -1,0 +1,819 @@
+{
+  "kind": "receipts-per-client",
+  "readOnly": true,
+  "runDir": "20261217T113910Z-pqsab-sponsor-reimburse",
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "fetchedUTC": "2026-12-17T17:55:44Z",
+  "clients": [
+    "geth",
+    "nethermind",
+    "reth",
+    "ethrex",
+    "erigon",
+    "nimbusel",
+    "besu"
+  ],
+  "txs": [
+    {
+      "hash": "0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8",
+      "storedForm": "split",
+      "usableFrom": "geth",
+      "agree": true,
+      "answers": [
+        {
+          "client": "geth",
+          "upstream": "https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45855,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "nethermind",
+          "upstream": "https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45855,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "reth",
+          "upstream": "https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45855,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "ethrex",
+          "upstream": "https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45855,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "erigon",
+          "upstream": "https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45855,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "nimbusel",
+          "upstream": "https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45855,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "besu",
+          "upstream": "https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "none",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1066052
+        }
+      ]
+    },
+    {
+      "hash": "0xc55f05e1ce1a3e63e2484fda755be26fe937934fa10f9aa674f845d1b3bf0c30",
+      "storedForm": "pair",
+      "usableFrom": "geth",
+      "agree": true,
+      "answers": [
+        {
+          "client": "geth",
+          "upstream": "https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 30467,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "nethermind",
+          "upstream": "https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 30467,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "reth",
+          "upstream": "https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 30467,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "ethrex",
+          "upstream": "https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 30467,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "erigon",
+          "upstream": "https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 30467,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "nimbusel",
+          "upstream": "https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 30467,
+              "state": 97920
+            }
+          ]
+        },
+        {
+          "client": "besu",
+          "upstream": "https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "none",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1056196
+        }
+      ]
+    },
+    {
+      "hash": "0xe9ea161a1b853ad418f9445597e274ee033c3eb48db682e24edc6387180f9d6c",
+      "storedForm": "split",
+      "usableFrom": "geth",
+      "agree": true,
+      "answers": [
+        {
+          "client": "geth",
+          "upstream": "https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45220,
+              "state": 97920
+            },
+            {
+              "status": 1,
+              "execution": 22132,
+              "state": 0
+            }
+          ]
+        },
+        {
+          "client": "nethermind",
+          "upstream": "https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45220,
+              "state": 97920
+            },
+            {
+              "status": 1,
+              "execution": 22132,
+              "state": 0
+            }
+          ]
+        },
+        {
+          "client": "reth",
+          "upstream": "https://rpc-prysm-reth-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45220,
+              "state": 97920
+            },
+            {
+              "status": 1,
+              "execution": 22132,
+              "state": 0
+            }
+          ]
+        },
+        {
+          "client": "ethrex",
+          "upstream": "https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45220,
+              "state": 97920
+            },
+            {
+              "status": 1,
+              "execution": 22132,
+              "state": 0
+            }
+          ]
+        },
+        {
+          "client": "erigon",
+          "upstream": "https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45220,
+              "state": 97920
+            },
+            {
+              "status": 1,
+              "execution": 22132,
+              "state": 0
+            }
+          ]
+        },
+        {
+          "client": "nimbusel",
+          "upstream": "https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "combined",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868,
+          "frames": [
+            {
+              "status": 1,
+              "execution": 21300,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 3100,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 15310,
+              "state": 529380
+            },
+            {
+              "status": 1,
+              "execution": 389,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 8604,
+              "state": 0
+            },
+            {
+              "status": 1,
+              "execution": 45220,
+              "state": 97920
+            },
+            {
+              "status": 1,
+              "execution": 22132,
+              "state": 0
+            }
+          ]
+        },
+        {
+          "client": "besu",
+          "upstream": "https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io",
+          "pin": "confirmed",
+          "form": "none",
+          "topLevelStatus": "0x1",
+          "gasUsed": 1076868
+        }
+      ]
+    }
+  ],
+  "agree": 3,
+  "differ": 0,
+  "pinNotConfirmed": 0
+}

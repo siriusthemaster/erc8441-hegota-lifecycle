@@ -1,0 +1,58 @@
+{
+  "kind": "preflight",
+  "readOnly": true,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "explorer": "https://dora.hegota-devnet-0.ethpandaops.io",
+  "checkedUTC": "2026-12-17T17:55:02Z",
+  "headsPerClient": {
+    "besu": 23516,
+    "erigon": 23516,
+    "ethrex": 23516,
+    "geth": 23516,
+    "nethermind": 23516,
+    "nimbusel": 23516,
+    "reth": 23516
+  },
+  "upstreamsPerClient": {
+    "besu": "https://rpc-nimbus-besu-1.srv.hegota-devnet-0.ethpandaops.io",
+    "erigon": "https://rpc-lighthouse-erigon-1.srv.hegota-devnet-0.ethpandaops.io",
+    "ethrex": "https://rpc-ethlambda-ethrex-1.srv.hegota-devnet-0.ethpandaops.io",
+    "geth": "https://rpc-lighthouse-geth-1.srv.hegota-devnet-0.ethpandaops.io",
+    "nethermind": "https://rpc-ethlambda-nethermind-1.srv.hegota-devnet-0.ethpandaops.io",
+    "nimbusel": "https://rpc-teku-nimbusel-1.srv.hegota-devnet-0.ethpandaops.io",
+    "reth": "https://rpc-ethlambda-reth-1.srv.hegota-devnet-0.ethpandaops.io"
+  },
+  "checks": [
+    {
+      "name": "chain id",
+      "ok": true,
+      "detail": "705632405"
+    },
+    {
+      "name": "explorer",
+      "ok": true,
+      "detail": "https://dora.hegota-devnet-0.ethpandaops.io"
+    },
+    {
+      "name": "head",
+      "ok": true,
+      "detail": "block 23516, 2s old (limit 2m0s)"
+    },
+    {
+      "name": "heads per client",
+      "ok": true,
+      "detail": "7 clients answered, heads 23516 to 23516 (spread 0, limit 4)"
+    },
+    {
+      "name": "factory code",
+      "ok": true,
+      "detail": "0x4e59b44847b379578588920cA78FbF26c0B4956C: 69 bytes, CALLVALUE CREATE2 (34 f5) present: true"
+    },
+    {
+      "name": "funder nonce",
+      "ok": true,
+      "detail": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B latest 159, pending 159"
+    }
+  ],
+  "ok": true
+}
