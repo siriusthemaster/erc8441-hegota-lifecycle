@@ -8,6 +8,9 @@
 #                         write runs/<id>-pqsab/report.md, report.json and the raw receipts
 #   ./run.sh pqsab-and-sponsored   measure MODE_AND and the sponsored (paymaster) first spend, write runs/<id>-pqsab-and-sponsored/
 #   ./run.sh pqsab-third-party     measure the spend after a third party deployed the account (M6), write runs/<id>-pqsab-third-party/
+#   ./run.sh vouch-test    EIP-8151 vouch, TSTORE rule against the VOUCH precompile of EIPs PR 12949, both in a local EVM (needs Foundry)
+#   ./run.sh vouch-probe   read-only: which of the two the devnet implements (no key, no funds)
+#   ./run.sh vouch         measure the vouch variants on the devnet with the pqsab funder key, write runs/<id>-vouch/
 # Testnets only. Chain id 1 is refused. Keys stay in .secrets/ (mode 600) and are never printed.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -26,8 +29,17 @@ case "${1:-run}" in
   pqsab) ./scripts/build-spamoor.sh; ./bin/pqsab run; exit $? ;;
   pqsab-and-sponsored) ./scripts/build-spamoor.sh; ./bin/pqsab run2; exit $? ;;
   pqsab-third-party) ./scripts/build-spamoor.sh; ./bin/pqsab run3; exit $? ;;
+  vouch-test) forge test --root vouch -vv; exit $? ;;
+  vouch-probe) forge build --root vouch --silent; node src/vouch.ts probe; exit $? ;;
+  vouch)
+    forge build --root vouch --silent
+    [ -d node_modules ] || npm ci --silent
+    export RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
+    export RUN_DIR="runs/$RUN_ID-vouch"
+    mkdir -p "$RUN_DIR"
+    node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,11p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

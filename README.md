@@ -40,6 +40,10 @@ npm ci
 
 `./run.sh` builds [ethpandaops/spamoor](https://github.com/ethpandaops/spamoor) at `e6bc9fb` with the small patch in `spamoor/`. The patch adds `MIGRANT_KEY_FILE` (migrate a given EOA), `LEAN_SEED_FILE` (use the recipient-derived seed), `SWEEP_TO` (sweep to the recipient sink), a state-gas budget on the sweep frame so it can create the sink, frame-status-based sweep success, a log line with the migration tx hash, `cmd/leanpk`, and `cmd/pqsab` (the deploy frame measurement below). The ERC-5564 announcer and ERC-6538 registry must already be at their canonical addresses (`0x55649E01…5564`, `0x6538E6bf…6538`); on hegota-devnet-0 they are.
 
+## EIP-8151 vouch: TSTORE rule against the VOUCH precompile
+
+`vouch/` holds one account fixture that vouches for an `ecRecover` input both ways: the transient storage slot that EIP-8151 specifies today, and the `VOUCH` precompile proposed in ethereum/EIPs PR 12949. hegota-devnet-0 implements the first only, so the TSTORE variants were measured there (run `runs/20261217T104730Z-vouch/`) and the VOUCH variants in a local EVM against a model. Table, commands and limits: [vouch/README.md](vouch/README.md).
+
 ## Result on hegota-devnet-0 (run 20261214T190033Z, chain 705632405)
 
 All checks passed for 3 stealth addresses. Full table with links: [runs/20261214T190033Z/report.md](runs/20261214T190033Z/report.md).

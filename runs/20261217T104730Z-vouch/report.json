@@ -1,0 +1,679 @@
+{
+  "runId": "20261217T104730Z",
+  "chainId": 705632405,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "label": "devnet",
+  "supportsVouch": false,
+  "funder": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+  "account": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+  "template": "0x0D5024685E9283902892C228e9Df139060A55c5e",
+  "migrator": "0x46e9e260870B8566c952Ab4dA1bfeA3e9F460f60",
+  "plain": "0x4671dAB70D8EDaDDA76A3c218F3EFD5d7FA62513",
+  "spentEth": "0.033000912045503192",
+  "funderBalanceAfterEth": "6.102240128860697935",
+  "probe": {
+    "chainId": 705632405,
+    "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+    "block": 21382,
+    "client": "erigon/3.10.0-dev-5b0d880c/linux-amd64/go1.27.5",
+    "codeAt0x12": "0x",
+    "precompiles": {
+      "BLAKE2F": "0x0000000000000000000000000000000000000009",
+      "BLS12_G1ADD": "0x000000000000000000000000000000000000000b",
+      "BLS12_G1MSM": "0x000000000000000000000000000000000000000c",
+      "BLS12_G2ADD": "0x000000000000000000000000000000000000000d",
+      "BLS12_G2MSM": "0x000000000000000000000000000000000000000e",
+      "BLS12_MAP_FP2_TO_G2": "0x0000000000000000000000000000000000000011",
+      "BLS12_MAP_FP_TO_G1": "0x0000000000000000000000000000000000000010",
+      "BLS12_PAIRING_CHECK": "0x000000000000000000000000000000000000000f",
+      "BN254_ADD": "0x0000000000000000000000000000000000000006",
+      "BN254_MUL": "0x0000000000000000000000000000000000000007",
+      "BN254_PAIRING": "0x0000000000000000000000000000000000000008",
+      "ECREC": "0x0000000000000000000000000000000000000001",
+      "ID": "0x0000000000000000000000000000000000000004",
+      "KZG_POINT_EVALUATION": "0x000000000000000000000000000000000000000a",
+      "MODEXP": "0x0000000000000000000000000000000000000005",
+      "P256VERIFY": "0x0000000000000000000000000000000000000100",
+      "RIPEMD160": "0x0000000000000000000000000000000000000003",
+      "SHA256": "0x0000000000000000000000000000000000000002"
+    },
+    "precompileAt0x12": null,
+    "account": "0x6fb0C209A5E0341Dd5Dd169d6e224b9D06118093",
+    "variants": {
+      "NONE": {
+        "vouchOk": true,
+        "vouchGas": "0",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "TSTORE": {
+        "vouchOk": true,
+        "vouchGas": "171",
+        "first": "account",
+        "gas1": "3325",
+        "second": "account",
+        "gas2": "3325"
+      },
+      "VOUCH": {
+        "vouchOk": true,
+        "vouchGas": "3025",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "TSTORE_REVERTED": {
+        "vouchOk": false,
+        "vouchGas": "1462",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_REVERTED": {
+        "vouchOk": false,
+        "vouchGas": "4375",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "TSTORE_STATIC": {
+        "vouchOk": false,
+        "vouchGas": "50483",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_STATIC": {
+        "vouchOk": true,
+        "vouchGas": "4310",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_DELEGATECALL": {
+        "vouchOk": true,
+        "vouchGas": "3023",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_CALLCODE": {
+        "vouchOk": true,
+        "vouchGas": "3025",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "TSTORE_CLEARED": {
+        "vouchOk": true,
+        "vouchGas": "171",
+        "first": "account",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_LOW_GAS": {
+        "vouchOk": true,
+        "vouchGas": "3025",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "TSTORE_OTHER_SIG": {
+        "vouchOk": true,
+        "vouchGas": "171",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_OTHER_SIG": {
+        "vouchOk": true,
+        "vouchGas": "3025",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      },
+      "VOUCH_WARM": {
+        "vouchOk": true,
+        "vouchGas": "125",
+        "first": "empty",
+        "gas1": "3325",
+        "second": "empty",
+        "gas2": "3325"
+      }
+    }
+  },
+  "txs": [
+    {
+      "step": "deploy VouchFixture (the template)",
+      "hash": "0xa9c4bdf9fdd595594131fe0ae9fc527a4962ebdb216c30cfc782d04836f723f1",
+      "block": 21384,
+      "status": "success",
+      "gasUsed": "5402484",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "deploy migrator",
+      "hash": "0xa01a0cbae21885bfa76ed44e139074d35ec3013bf8987853c489cf689e67c240",
+      "block": 21385,
+      "status": "success",
+      "gasUsed": "227888",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "fund the account",
+      "hash": "0x1a0e1ff7ff4044457e12e29006aca0bd111cc7f68f6e71325b223f60217b5c02",
+      "block": 21386,
+      "status": "success",
+      "gasUsed": "204600",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "EIP-7851 migration (type 4)",
+      "hash": "0x1ad2d323858ceebc2047938ef7ad01066671db2d7f7bdbbcf1d6b3b49a930b2e",
+      "block": 21387,
+      "status": "success",
+      "gasUsed": "67500",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "NONE",
+      "hash": "0x12656ba5dcfe9dc553b6ae3d80daad9f349d670c7991bb116b98a0d9940a9d3a",
+      "block": 21388,
+      "status": "success",
+      "gasUsed": "32029",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "TSTORE",
+      "hash": "0x935e3829f898bf32b30c2a67b18e3e70550676bdf6fdb1be871db0120e1f26a7",
+      "block": 21389,
+      "status": "success",
+      "gasUsed": "32362",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH",
+      "hash": "0x3070847fdcf771236d93542372b8ce3051e6dc32f2d811d105cce1cb89afde88",
+      "block": 21390,
+      "status": "success",
+      "gasUsed": "35311",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "TSTORE_REVERTED",
+      "hash": "0x446e3a9ca2962e5969e8d0ac47a116ea3be0c72b0db5ea25e25eb0dd75cb1822",
+      "block": 21391,
+      "status": "success",
+      "gasUsed": "34264",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_REVERTED",
+      "hash": "0x1c21a955cb1781c972d7c2326b5f4dc02ae0fd054494566b03cf2a739bda2fe4",
+      "block": 21392,
+      "status": "success",
+      "gasUsed": "37197",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "TSTORE_STATIC",
+      "hash": "0x305df5d42787732331b0e4bc039b8644a6e8e74aae59257b9ed5db14d3deeda7",
+      "block": 21393,
+      "status": "success",
+      "gasUsed": "83359",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_STATIC",
+      "hash": "0x464c474f2d4814537abba2a58bcad35e897c1a753ddd28d18570d8210b0974ee",
+      "block": 21394,
+      "status": "success",
+      "gasUsed": "37218",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_DELEGATECALL",
+      "hash": "0xb0e58157169790ea6a1de5a9d507e6e4ce95e3ac63a3e039849acddf4765f1a5",
+      "block": 21395,
+      "status": "success",
+      "gasUsed": "35373",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_CALLCODE",
+      "hash": "0x86e09f57d495f5d0a3a40d8a95b3c19edea391f437ed0438895e728176e8c496",
+      "block": 21396,
+      "status": "success",
+      "gasUsed": "35405",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "TSTORE_CLEARED",
+      "hash": "0x8f0489f23f6f9b79198e37c23b8b82314bc4aa770db5f50ab26e735edf0beda2",
+      "block": 21397,
+      "status": "success",
+      "gasUsed": "32675",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_LOW_GAS",
+      "hash": "0xb119ae7e8dcaae3e3e93ab6e951323e50bf8e2cb28dbf15fe05b57e17b255874",
+      "block": 21398,
+      "status": "success",
+      "gasUsed": "35428",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "TSTORE_OTHER_SIG",
+      "hash": "0x713cb07b7ee12d905e5acd64715afc0c1067fe909c77b484c555f834ec93d52a",
+      "block": 21399,
+      "status": "success",
+      "gasUsed": "34066",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_OTHER_SIG",
+      "hash": "0xfd155e67a6b312a2c21e16c8713eca95977dba54e9521c319c398b7acc216a84",
+      "block": 21400,
+      "status": "success",
+      "gasUsed": "37027",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "VOUCH_WARM",
+      "hash": "0xbe750828d60419ad55a3fc6c92bfa9654e4ff526515a4c020fcf3754324129fd",
+      "block": 21401,
+      "status": "success",
+      "gasUsed": "35621",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "NONE, input vouched by TSTORE in an earlier transaction",
+      "hash": "0x7e9f72e65bd2f2bd42dbf5330857763944b6efc1a2b19ad83f4a3c6f001e2976",
+      "block": 21402,
+      "status": "success",
+      "gasUsed": "32017",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "control: rejected account, cold then warm, no vouch",
+      "hash": "0x7529709e5337ede4385d014f59b1e91263096ab969d01529ea914de3aa022d20",
+      "block": 21403,
+      "status": "success",
+      "gasUsed": "31929",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "control: account without code, cold then warm",
+      "hash": "0x1d98204f96fc7c107ffaa82cfed022a4096ab908553380db9b9ff0055f969b19",
+      "block": 21404,
+      "status": "success",
+      "gasUsed": "31929",
+      "effectiveGasPrice": "2000000007"
+    },
+    {
+      "step": "control: another account TSTOREs the vouch slot",
+      "hash": "0x647640fd2e083456a076770de60a0bbb1bf6afe2401d6afc3c68f06ecfd42ba8",
+      "block": 21405,
+      "status": "success",
+      "gasUsed": "32274",
+      "effectiveGasPrice": "2000000007"
+    }
+  ],
+  "rows": [
+    {
+      "label": "NONE",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "NONE",
+      "hash": "0x12656ba5dcfe9dc553b6ae3d80daad9f349d670c7991bb116b98a0d9940a9d3a",
+      "block": 21388,
+      "status": "success",
+      "txGas": "32029",
+      "vouchOk": true,
+      "vouchGas": "0",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "TSTORE",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "TSTORE",
+      "hash": "0x935e3829f898bf32b30c2a67b18e3e70550676bdf6fdb1be871db0120e1f26a7",
+      "block": 21389,
+      "status": "success",
+      "txGas": "32362",
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "account",
+      "gas1": "3325",
+      "second": "account",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH",
+      "hash": "0x3070847fdcf771236d93542372b8ce3051e6dc32f2d811d105cce1cb89afde88",
+      "block": 21390,
+      "status": "success",
+      "txGas": "35311",
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "TSTORE_REVERTED",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "TSTORE_REVERTED",
+      "hash": "0x446e3a9ca2962e5969e8d0ac47a116ea3be0c72b0db5ea25e25eb0dd75cb1822",
+      "block": 21391,
+      "status": "success",
+      "txGas": "34264",
+      "vouchOk": false,
+      "vouchGas": "1462",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_REVERTED",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_REVERTED",
+      "hash": "0x1c21a955cb1781c972d7c2326b5f4dc02ae0fd054494566b03cf2a739bda2fe4",
+      "block": 21392,
+      "status": "success",
+      "txGas": "37197",
+      "vouchOk": false,
+      "vouchGas": "4375",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "TSTORE_STATIC",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "TSTORE_STATIC",
+      "hash": "0x305df5d42787732331b0e4bc039b8644a6e8e74aae59257b9ed5db14d3deeda7",
+      "block": 21393,
+      "status": "success",
+      "txGas": "83359",
+      "vouchOk": false,
+      "vouchGas": "50483",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_STATIC",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_STATIC",
+      "hash": "0x464c474f2d4814537abba2a58bcad35e897c1a753ddd28d18570d8210b0974ee",
+      "block": 21394,
+      "status": "success",
+      "txGas": "37218",
+      "vouchOk": true,
+      "vouchGas": "4310",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_DELEGATECALL",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_DELEGATECALL",
+      "hash": "0xb0e58157169790ea6a1de5a9d507e6e4ce95e3ac63a3e039849acddf4765f1a5",
+      "block": 21395,
+      "status": "success",
+      "txGas": "35373",
+      "vouchOk": true,
+      "vouchGas": "3023",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_CALLCODE",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_CALLCODE",
+      "hash": "0x86e09f57d495f5d0a3a40d8a95b3c19edea391f437ed0438895e728176e8c496",
+      "block": 21396,
+      "status": "success",
+      "txGas": "35405",
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "TSTORE_CLEARED",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "TSTORE_CLEARED",
+      "hash": "0x8f0489f23f6f9b79198e37c23b8b82314bc4aa770db5f50ab26e735edf0beda2",
+      "block": 21397,
+      "status": "success",
+      "txGas": "32675",
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "account",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_LOW_GAS",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_LOW_GAS",
+      "hash": "0xb119ae7e8dcaae3e3e93ab6e951323e50bf8e2cb28dbf15fe05b57e17b255874",
+      "block": 21398,
+      "status": "success",
+      "txGas": "35428",
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "TSTORE_OTHER_SIG",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "TSTORE_OTHER_SIG",
+      "hash": "0x713cb07b7ee12d905e5acd64715afc0c1067fe909c77b484c555f834ec93d52a",
+      "block": 21399,
+      "status": "success",
+      "txGas": "34066",
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_OTHER_SIG",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_OTHER_SIG",
+      "hash": "0xfd155e67a6b312a2c21e16c8713eca95977dba54e9521c319c398b7acc216a84",
+      "block": 21400,
+      "status": "success",
+      "txGas": "37027",
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "VOUCH_WARM",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "VOUCH_WARM",
+      "hash": "0xbe750828d60419ad55a3fc6c92bfa9654e4ff526515a4c020fcf3754324129fd",
+      "block": 21401,
+      "status": "success",
+      "txGas": "35621",
+      "vouchOk": true,
+      "vouchGas": "125",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "NONE, input vouched by TSTORE in an earlier transaction",
+      "to": "0x2727AD5Fce5a8290dDe7D1902C68947216A945bB",
+      "variant": "NONE",
+      "hash": "0x7e9f72e65bd2f2bd42dbf5330857763944b6efc1a2b19ad83f4a3c6f001e2976",
+      "block": 21402,
+      "status": "success",
+      "txGas": "32017",
+      "vouchOk": true,
+      "vouchGas": "0",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "control: rejected account, cold then warm, no vouch",
+      "to": "0x0d5024685e9283902892c228e9df139060a55c5e",
+      "variant": "NONE",
+      "hash": "0x7529709e5337ede4385d014f59b1e91263096ab969d01529ea914de3aa022d20",
+      "block": 21403,
+      "status": "success",
+      "txGas": "31929",
+      "vouchOk": true,
+      "vouchGas": "0",
+      "first": "empty",
+      "gas1": "6225",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    {
+      "label": "control: account without code, cold then warm",
+      "to": "0x0d5024685e9283902892c228e9df139060a55c5e",
+      "variant": "NONE",
+      "hash": "0x1d98204f96fc7c107ffaa82cfed022a4096ab908553380db9b9ff0055f969b19",
+      "block": 21404,
+      "status": "success",
+      "txGas": "31929",
+      "vouchOk": true,
+      "vouchGas": "0",
+      "first": "account",
+      "gas1": "6225",
+      "second": "account",
+      "gas2": "3325"
+    },
+    {
+      "label": "control: another account TSTOREs the vouch slot",
+      "to": "0x0d5024685e9283902892c228e9df139060a55c5e",
+      "variant": "TSTORE",
+      "hash": "0x647640fd2e083456a076770de60a0bbb1bf6afe2401d6afc3c68f06ecfd42ba8",
+      "block": 21405,
+      "status": "success",
+      "txGas": "32274",
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "empty",
+      "gas1": "6225",
+      "second": "empty",
+      "gas2": "3325"
+    }
+  ],
+  "checks": [
+    {
+      "name": "account code is 0xef0101 || template",
+      "pass": true,
+      "detail": "0xef01010d5024685e9283902892c228e9df139060a55c5e"
+    },
+    {
+      "name": "NONE: empty, empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "TSTORE: account, account",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "TSTORE_REVERTED: empty, empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "TSTORE_STATIC: halts, empty, empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "TSTORE_CLEARED: account, then empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "TSTORE_OTHER_SIG: empty, empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "next transaction: empty, empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "another account cannot vouch: empty, empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "account without code: returned without a vouch",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "rejected account without a vouch, cold: empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "VOUCH variants do nothing here (0x12 is not a precompile on this chain)",
+      "pass": true,
+      "detail": "VOUCH:empty VOUCH_REVERTED:empty VOUCH_STATIC:empty VOUCH_DELEGATECALL:empty VOUCH_CALLCODE:empty VOUCH_LOW_GAS:empty VOUCH_OTHER_SIG:empty VOUCH_WARM:empty"
+    },
+    {
+      "name": "every transaction succeeded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "funder has no pending transaction",
+      "pass": true,
+      "detail": "latest 61, next 61"
+    }
+  ]
+}

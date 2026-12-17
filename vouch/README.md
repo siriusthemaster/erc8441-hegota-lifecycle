@@ -1,0 +1,75 @@
+# EIP-8151 vouch: TSTORE rule against the VOUCH precompile
+
+EIP-8151 makes `ecRecover` return nothing for an account whose code is neither empty nor an EIP-7702 delegation. Such an account can still vouch for one signature. Two rules for that exist:
+
+- **TSTORE rule**, in the EIP since ethereum/EIPs `78597b80`: the account holds a non-zero value in its own transient storage at `keccak256(keccak256("EIP-8151 vouch") || hash || v || r || s)`.
+- **VOUCH rule**, proposed in ethereum/EIPs PR 12949 (head `dbd6e37f`, open on 17 Dec 2026): the account calls a new precompile at `0x12` with `hash || v || r || s`. The pair `(caller, keccak256(input))` goes into a per-transaction set. Price `VOUCH_GAS = 100`.
+
+This folder runs both under one harness.
+
+## Files
+
+- `src/VouchFixture.sol`: one account code with 14 variants behind a single entry point `run(variant, ecRecover address, input)`. It measures the vouch step and two `ecRecover` calls with `gasleft()` differences and emits them. It has no authorization check, so it is a fixture for throwaway accounts, not an account.
+- `src/Models.sol`: local models of `ecRecover` under each rule and of the VOUCH precompile, for an EVM that has neither.
+- `test/VouchVsTstore.t.sol`: the same matrix against both rules (6 tests, no dependencies).
+- `../src/vouch.ts`: the devnet run. It deploys the fixture, migrates a fresh EOA to it with EIP-7851 (`0xef0101 || fixture`), and sends one transaction per variant.
+
+```
+./run.sh vouch-test     # local, both rules
+./run.sh vouch-probe    # devnet, read-only, state override, no key
+./run.sh vouch          # devnet, needs the funded pqsab funder key
+```
+
+## Where each rule was measured
+
+hegota-devnet-0 (chain 705632405, 17 Dec 2026) implements the TSTORE rule. It does not implement PR 12949: `eth_config` lists no precompile at `0x12`, and a call to `0x12` behaves as a call to an account without code (it succeeds in a static context and with 99 gas, and vouches for nothing). A GitHub search on 17 Dec 2026 found no client or spec implementation of the PR. So:
+
+- TSTORE variants: **devnet**, run `../runs/20261217T104730Z-vouch/`, 22 transactions (4 setup, 14 variants, 4 controls), 14 checks pass.
+- VOUCH variants: **local** (Foundry 1.10.1, revm, cancun), against the model in `src/Models.sol`. Behaviour is the model's reading of the PR text. Its gas is not the precompile's gas, so the VOUCH price below is PAPER.
+- The TSTORE variants also run locally, and their outcomes there equal the devnet outcomes, which is the check that the harness and the `ecRecover` model are sound on the side that can be compared.
+
+## Gas
+
+| quantity | TSTORE rule | VOUCH rule |
+|---|---:|---:|
+| vouch step, as measured by the fixture | 171 devnet, 171 local | 225 PAPER (125 + 100) |
+| the same without the fixture's stack handling | 160 PAPER: KECCAK256 of 160 bytes 60, TSTORE 100 | 200 PAPER: warm call 100, VOUCH_GAS 100 |
+| withdraw the vouch | one more TSTORE; the transaction with it used 313 gas more (devnet, two receipts with different input bytes) | not possible |
+| `ecRecover` of a vouched signature (the account is warm) | 3,325 devnet (3,200 by the EIP, plus the fixture's call handling) | same lookup, "adds no gas" by the PR; not measured |
+| `ecRecover`, recovered account cold | 6,225 devnet, with or without code | unchanged by the PR |
+| a call to `0x12` today | cold 3,025 devnet, 2,625 local; warm 125 devnet, 125 local | |
+
+The 125 is a warm `CALL` to `0x12` with 128 bytes of input, measured on the devnet where `0x12` is still an empty account (variant `VOUCH_WARM`). A precompile is always warm, so a `VOUCH` call should cost that plus `VOUCH_GAS`: 225. That number is PAPER until a client implements the precompile. The local model at `0x12` used 745 gas warm; that is the cost of its Solidity code and says nothing about the precompile.
+
+Per vouch the VOUCH rule costs about 54 gas more than the TSTORE rule (PAPER, 225 against 171). Both are small next to the 3,200 of the `ecRecover` call they enable.
+
+## Semantics and failure modes
+
+Outcome of `ecRecover` for the account's signature after each vouch step. "devnet" means a transaction on hegota-devnet-0, "local" the Foundry test, "PAPER" the EIP or PR text only.
+
+| case | TSTORE rule | VOUCH rule |
+|---|---|---|
+| vouch, then recover twice | account, account (devnet, local) | account, account (local) |
+| no vouch | empty (devnet, local) | empty (local) |
+| vouch for another signature over the same hash | empty (devnet, local) | empty (local) |
+| another account vouches for the signature | empty (devnet, local) | empty (local) |
+| any caller asks while the vouch is set | account (local) | account (local) |
+| vouch in a sub-call that reverts | gone (devnet, local) | gone (local) |
+| vouch in a static context | TSTORE halts, the sub-call loses its gas (devnet, local) | the precompile halts, the sub-call loses its gas (local) |
+| `DELEGATECALL` or `CALLCODE` to `0x12` | not applicable | vouches for nothing, call succeeds (local) |
+| less than 100 gas sent to `0x12` | not applicable | call fails, no vouch (local, threshold approximate) |
+| withdraw before the transaction ends | TSTORE 0, next recover is empty (devnet, local) | not possible (PAPER, PR text) |
+| next transaction | gone (devnet, local) | gone (local) |
+| next frame of an EIP-8141 frame transaction | gone, transient storage is cleared between frames (PAPER) | still set (PAPER) |
+| the vouch step of the other rule | a call to `0x12` does nothing (devnet, local) | a TSTORE of the slot does nothing (local) |
+| code run by `DELEGATECALL` from the account | can vouch (PAPER) | can vouch (PAPER) |
+| a contract that already calls `0x12` | no effect | now pays 100 gas, and halts if the call is static (PAPER; devnet today: static call succeeds) |
+
+## Limits
+
+- One devnet run, one account, one fixture build. The `ecRecover` and vouch step numbers were the same in every transaction of the run.
+- The fixture's numbers include a few gas of `PUSH`, `GAS` and `SUB` around the measured instruction: 11 for the TSTORE step, 25 for a call.
+- Frame transactions were not run. The cross-frame rows are from the EIP-8141 and PR 12949 texts.
+- The local `ecRecover` model reads the account's transient storage through a view function of the fixture. The real precompile reads it directly.
+- The local VOUCH model treats its own transient storage as the per-transaction set. That gives the three properties the PR names (transaction lifetime, rollback with a reverting scope, halt in a static context), but not the price and not the "always warm" status.
+- The RPC endpoint balances between clients (erigon and geth answered `web3_clientVersion`). Receipts do not say which client built a block.

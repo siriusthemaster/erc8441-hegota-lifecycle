@@ -1,0 +1,54 @@
+[   2.0s] NONE                 {"vouchOk":true,"vouchGas":"0","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   2.3s] TSTORE               {"vouchOk":true,"vouchGas":"171","first":"account","gas1":"3325","second":"account","gas2":"3325"}
+[   2.5s] VOUCH                {"vouchOk":true,"vouchGas":"3025","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   2.7s] TSTORE_REVERTED      {"vouchOk":false,"vouchGas":"1462","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   2.9s] VOUCH_REVERTED       {"vouchOk":false,"vouchGas":"4375","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   3.2s] TSTORE_STATIC        {"vouchOk":false,"vouchGas":"50483","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   3.4s] VOUCH_STATIC         {"vouchOk":true,"vouchGas":"4310","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   3.6s] VOUCH_DELEGATECALL   {"vouchOk":true,"vouchGas":"3023","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   3.8s] VOUCH_CALLCODE       {"vouchOk":true,"vouchGas":"3025","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   4.1s] TSTORE_CLEARED       {"vouchOk":true,"vouchGas":"171","first":"account","gas1":"3325","second":"empty","gas2":"3325"}
+[   4.3s] VOUCH_LOW_GAS        {"vouchOk":true,"vouchGas":"3025","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   4.5s] TSTORE_OTHER_SIG     {"vouchOk":true,"vouchGas":"171","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   4.7s] VOUCH_OTHER_SIG      {"vouchOk":true,"vouchGas":"3025","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   4.9s] VOUCH_WARM           {"vouchOk":true,"vouchGas":"125","first":"empty","gas1":"3325","second":"empty","gas2":"3325"}
+[   4.9s] 0x12: code 0x, in eth_config precompiles: no
+[   5.2s] funder 0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B 6.135241040906201127 ETH
+[  18.3s] deploy VouchFixture (the template): success block 21384 gas 5402484 0xa9c4bdf9fdd595594131fe0ae9fc527a4962ebdb216c30cfc782d04836f723f1
+[  30.8s] deploy migrator: success block 21385 gas 227888 0xa01a0cbae21885bfa76ed44e139074d35ec3013bf8987853c489cf689e67c240
+[  42.8s] fund the account: success block 21386 gas 204600 0x1a0e1ff7ff4044457e12e29006aca0bd111cc7f68f6e71325b223f60217b5c02
+[  56.1s] EIP-7851 migration (type 4): success block 21387 gas 67500 0x1ad2d323858ceebc2047938ef7ad01066671db2d7f7bdbbcf1d6b3b49a930b2e
+[  56.3s] PASS account code is 0xef0101 || template 0xef01010d5024685e9283902892c228e9df139060a55c5e
+[  66.3s] NONE: success block 21388 gas 32029 0x12656ba5dcfe9dc553b6ae3d80daad9f349d670c7991bb116b98a0d9940a9d3a
+[  78.4s] TSTORE: success block 21389 gas 32362 0x935e3829f898bf32b30c2a67b18e3e70550676bdf6fdb1be871db0120e1f26a7
+[  90.3s] VOUCH: success block 21390 gas 35311 0x3070847fdcf771236d93542372b8ce3051e6dc32f2d811d105cce1cb89afde88
+[ 102.2s] TSTORE_REVERTED: success block 21391 gas 34264 0x446e3a9ca2962e5969e8d0ac47a116ea3be0c72b0db5ea25e25eb0dd75cb1822
+[ 114.8s] VOUCH_REVERTED: success block 21392 gas 37197 0x1c21a955cb1781c972d7c2326b5f4dc02ae0fd054494566b03cf2a739bda2fe4
+[ 126.9s] TSTORE_STATIC: success block 21393 gas 83359 0x305df5d42787732331b0e4bc039b8644a6e8e74aae59257b9ed5db14d3deeda7
+[ 138.8s] VOUCH_STATIC: success block 21394 gas 37218 0x464c474f2d4814537abba2a58bcad35e897c1a753ddd28d18570d8210b0974ee
+[ 150.9s] VOUCH_DELEGATECALL: success block 21395 gas 35373 0xb0e58157169790ea6a1de5a9d507e6e4ce95e3ac63a3e039849acddf4765f1a5
+[ 162.9s] VOUCH_CALLCODE: success block 21396 gas 35405 0x86e09f57d495f5d0a3a40d8a95b3c19edea391f437ed0438895e728176e8c496
+[ 174.8s] TSTORE_CLEARED: success block 21397 gas 32675 0x8f0489f23f6f9b79198e37c23b8b82314bc4aa770db5f50ab26e735edf0beda2
+[ 186.9s] VOUCH_LOW_GAS: success block 21398 gas 35428 0xb119ae7e8dcaae3e3e93ab6e951323e50bf8e2cb28dbf15fe05b57e17b255874
+[ 212.1s] TSTORE_OTHER_SIG: success block 21399 gas 34066 0x713cb07b7ee12d905e5acd64715afc0c1067fe909c77b484c555f834ec93d52a
+[ 224.3s] VOUCH_OTHER_SIG: success block 21400 gas 37027 0xfd155e67a6b312a2c21e16c8713eca95977dba54e9521c319c398b7acc216a84
+[ 236.7s] VOUCH_WARM: success block 21401 gas 35621 0xbe750828d60419ad55a3fc6c92bfa9654e4ff526515a4c020fcf3754324129fd
+[ 246.9s] NONE, input vouched by TSTORE in an earlier transaction: success block 21402 gas 32017 0x7e9f72e65bd2f2bd42dbf5330857763944b6efc1a2b19ad83f4a3c6f001e2976
+[ 259.6s] control: rejected account, cold then warm, no vouch: success block 21403 gas 31929 0x7529709e5337ede4385d014f59b1e91263096ab969d01529ea914de3aa022d20
+[ 271.9s] control: account without code, cold then warm: success block 21404 gas 31929 0x1d98204f96fc7c107ffaa82cfed022a4096ab908553380db9b9ff0055f969b19
+[ 283.8s] control: another account TSTOREs the vouch slot: success block 21405 gas 32274 0x647640fd2e083456a076770de60a0bbb1bf6afe2401d6afc3c68f06ecfd42ba8
+[ 283.8s] PASS NONE: empty, empty 
+[ 283.8s] PASS TSTORE: account, account 
+[ 283.8s] PASS TSTORE_REVERTED: empty, empty 
+[ 283.8s] PASS TSTORE_STATIC: halts, empty, empty 
+[ 283.8s] PASS TSTORE_CLEARED: account, then empty 
+[ 283.8s] PASS TSTORE_OTHER_SIG: empty, empty 
+[ 283.8s] PASS next transaction: empty, empty 
+[ 283.8s] PASS another account cannot vouch: empty, empty 
+[ 283.8s] PASS account without code: returned without a vouch 
+[ 283.8s] PASS rejected account without a vouch, cold: empty 
+[ 283.8s] PASS VOUCH variants do nothing here (0x12 is not a precompile on this chain) VOUCH:empty VOUCH_REVERTED:empty VOUCH_STATIC:empty VOUCH_DELEGATECALL:empty VOUCH_CALLCODE:empty VOUCH_LOW_GAS:empty VOUCH_OTHER_SIG:empty VOUCH_WARM:empty
+[ 283.8s] PASS every transaction succeeded 
+[ 284.2s] PASS funder has no pending transaction latest 61, next 61
+[ 284.4s] checks: 14 PASS, 0 FAIL; funder spent 0.033000912045503192 ETH, balance 6.102240128860697935 ETH
+[ 284.4s] report: runs/20261217T104730Z-vouch/report.md

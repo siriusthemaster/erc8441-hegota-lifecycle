@@ -1,0 +1,143 @@
+{
+  "chainId": 705632405,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "block": 21382,
+  "client": "erigon/3.10.0-dev-5b0d880c/linux-amd64/go1.27.5",
+  "codeAt0x12": "0x",
+  "precompiles": {
+    "BLAKE2F": "0x0000000000000000000000000000000000000009",
+    "BLS12_G1ADD": "0x000000000000000000000000000000000000000b",
+    "BLS12_G1MSM": "0x000000000000000000000000000000000000000c",
+    "BLS12_G2ADD": "0x000000000000000000000000000000000000000d",
+    "BLS12_G2MSM": "0x000000000000000000000000000000000000000e",
+    "BLS12_MAP_FP2_TO_G2": "0x0000000000000000000000000000000000000011",
+    "BLS12_MAP_FP_TO_G1": "0x0000000000000000000000000000000000000010",
+    "BLS12_PAIRING_CHECK": "0x000000000000000000000000000000000000000f",
+    "BN254_ADD": "0x0000000000000000000000000000000000000006",
+    "BN254_MUL": "0x0000000000000000000000000000000000000007",
+    "BN254_PAIRING": "0x0000000000000000000000000000000000000008",
+    "ECREC": "0x0000000000000000000000000000000000000001",
+    "ID": "0x0000000000000000000000000000000000000004",
+    "KZG_POINT_EVALUATION": "0x000000000000000000000000000000000000000a",
+    "MODEXP": "0x0000000000000000000000000000000000000005",
+    "P256VERIFY": "0x0000000000000000000000000000000000000100",
+    "RIPEMD160": "0x0000000000000000000000000000000000000003",
+    "SHA256": "0x0000000000000000000000000000000000000002"
+  },
+  "precompileAt0x12": null,
+  "account": "0x6fb0C209A5E0341Dd5Dd169d6e224b9D06118093",
+  "variants": {
+    "NONE": {
+      "vouchOk": true,
+      "vouchGas": "0",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "TSTORE": {
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "account",
+      "gas1": "3325",
+      "second": "account",
+      "gas2": "3325"
+    },
+    "VOUCH": {
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "TSTORE_REVERTED": {
+      "vouchOk": false,
+      "vouchGas": "1462",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_REVERTED": {
+      "vouchOk": false,
+      "vouchGas": "4375",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "TSTORE_STATIC": {
+      "vouchOk": false,
+      "vouchGas": "50483",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_STATIC": {
+      "vouchOk": true,
+      "vouchGas": "4310",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_DELEGATECALL": {
+      "vouchOk": true,
+      "vouchGas": "3023",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_CALLCODE": {
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "TSTORE_CLEARED": {
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "account",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_LOW_GAS": {
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "TSTORE_OTHER_SIG": {
+      "vouchOk": true,
+      "vouchGas": "171",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_OTHER_SIG": {
+      "vouchOk": true,
+      "vouchGas": "3025",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    },
+    "VOUCH_WARM": {
+      "vouchOk": true,
+      "vouchGas": "125",
+      "first": "empty",
+      "gas1": "3325",
+      "second": "empty",
+      "gas2": "3325"
+    }
+  }
+}
