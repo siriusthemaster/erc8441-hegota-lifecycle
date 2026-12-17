@@ -27,7 +27,7 @@ This repo's main run (`./run.sh`) is the other end: the output starts as a secp2
 | B1 | sender deploys and funds in one call: a type 2 tx to the factory with `salt \|\| initcode` and the payment as value | never | sender pays both | yes, measured in this run |
 | B1-M6 | a party that knows the salt deploys first, the output is funded or was funded before (run M6) | never | the deploying party | yes, measured 16 Dec |
 | B2 | the sender is itself a PQ account and pays with a frame tx whose `SENDER` frame calls the factory with value (PQ to PQ, no ECDSA anywhere) | never | sender | yes, measured 17 Dec (`./run.sh pqsab-b2`, see below) |
-| B3 | B1 or B2 plus the ERC-8441 announcement in the same transaction | never | sender | B2 batch can carry it, not measured yet |
+| B3 | B1 or B2 plus the ERC-8441 announcement in the same transaction | never | sender | B2 plus announcement measured 17 Dec (`./run.sh pqsab-b3`, section 4c) |
 | B4 | the address is derived from a per-output PQ key, so `key_id` does not link outputs | never | either | not possible today: needs a PQ public key derivation or key blinding the payer can compute without being able to sign; none is known for leanSPHINCS, FIPS 204 or FIPS 205 |
 
 B1 is the reading of "born as a PQ account" that the devnet supports with the existing tool plus one command: the EIP-7997 factory passes `CALLVALUE` to `CREATE2` (devnet code at `0x4e59b44847b379578588920cA78FbF26c0B4956C` contains `34 f5`), and the account constructor does not reject value. So one call deploys the account and funds it, and the output is never an EOA and never counterfactual.
@@ -110,9 +110,20 @@ Command `./run.sh pqsab-b2` (`pqsab run5`), run folder `runs/20261217T112553Z-pq
 
 Gas per frame of the B2 payment: `proof` 21,300, `self_verify` 389, `user_op` 24,659 execution and 529,380 state (devnet). The payment pays the calldata floor 409,888 plus the 529,380 state gas (PAPER sum, equal to the receipt): B2 costs 372,550 more than B1, all on the sender side, which is the floor of the PQ signature, not the deploy. Full tables in `research/pqsab-devnet.md`, section 11.
 
+## 4c. Run of 17 December: B3, B2 payment plus the announcement in one batch, devnet
+
+Command `./run.sh pqsab-b3` (`pqsab run8`), run folder `runs/20261217T122730Z-pqsab-b3`, blocks 21882 to 21896, 26 PASS, 0 FAIL. The B2 sender's `user_op` batch holds two entries: `factory, 0.05 ETH, salt || initcode` and `announcer, 0, announce(3, output, ephemeralPubKey, metadata)` with a 1,121 byte key field (random bytes, the length of the 15 Dec scheme 3 announcement) and 57 byte metadata. Each payment's `user_op` receipt holds the `Announcement` event.
+
+| variant | sender | recipient | total | source |
+|---|---:|---:|---:|---|
+| B2 (control, same run) | 939,268 | 392,288 | 1,331,556 | devnet, `0x6c066827d626fe7669ad2fcaeffe29adcde2ecc492dc0557998a771a66e1587d` |
+| B3 | 1,035,012 | 392,288 | 1,427,300 | devnet, three of three, e.g. `0x44d88a5468b50db12868a8a75966918282565ce2aaa00d0fd6a1de13de64746f`, `0xafeb51be3e321404fd3ec8cf6b5d7b604199e4142a5144ca9b0072fb7901ce53` |
+
+B3 minus B2 is +95,744 gas, which is the floor price of the 1,496 extra batch bytes (x 64); the announcer's 20,814 execution gas stays under the floor (PAPER). B1 plus announcement from an EOA sender was not run. Full table in `research/pqsab-devnet.md`, section 14.
+
 ## 5. Not measured yet
 
-- B3: payment and ERC-8441 announcement in one transaction (B2 batch with two entries). The batch path is measured by B2; the announcer call is not.
+- B1 plus announcement from an ECDSA sender in one transaction (B3 was measured with the B2 sender only, section 4c). Scanning a born-PQ output from a scheme 3 announcement.
 - Sponsored first spend after B1 (basic sponsored prefix, no `deploy` frame).
 - Failure modes of section 3, item 7: wrong salt, payment to an existing account through the factory, wrong nonce after deploy.
 - `MODE_AND` under B1.

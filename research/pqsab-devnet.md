@@ -32,6 +32,7 @@ Layouts sent:
 ./run.sh pqsab-and-sponsored   # MODE_AND and sponsored cases, writes runs/<id>-pqsab-and-sponsored/
 ./run.sh pqsab-third-party     # spend after a third party deploy (M6), writes runs/<id>-pqsab-third-party/
 ./run.sh pqsab-b2              # PQ account pays PQ account (B2) with B0 and B1 controls, writes runs/<id>-pqsab-b2/
+./run.sh pqsab-b3              # B2 payment plus the ERC-5564 announcement in the same batch (B3), writes runs/<id>-pqsab-b3/
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-frames          # EIP-8151 TSTORE vouch across frames of a frame transaction, writes runs/<id>-vouch-frames/
@@ -50,6 +51,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T112553Z-pqsab-b2` | `./run.sh pqsab-b2` (B2, 17 Dec) | 11:25:53 | 21574 to 21591 | 24 PASS, 0 FAIL |
 | `runs/20261217T113317Z-vouch-frames` | `./run.sh vouch-frames` (17 Dec) | 11:33:17 | 21611 to 21617 | 10 PASS, 0 FAIL |
 | `runs/20261217T113910Z-pqsab-sponsor-reimburse` | `./run.sh pqsab-sponsor-reimburse` (17 Dec) | 11:39:10 | 21641 to 21682 | 18 PASS, 0 FAIL; stopped at the last step (withdrawal request out of gas) |
+| `runs/20261217T122730Z-pqsab-b3` | `./run.sh pqsab-b3` (B3, 17 Dec) | 12:27:30 | 21882 to 21896 | 26 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -278,3 +280,43 @@ Reading (PAPER, from the receipts and the EIP-8141 formulas the tool prints):
 Paymaster withdrawal (devnet): the request in this run ran out of gas at a 200,000 limit (`0x2f41adef0aa2c064c9b5727d58411549d7d3a6a5d7f21542e104eb170c19b57f`, status 0): it writes three new storage slots, 3 x 64 x 1,530 = 293,760 state gas. The tool now uses 500,000. `./run.sh pqsab-withdraw` then requested the withdrawal of 294,302,215,960,115,512 wei to the funder: 350,236 gas, block 21696, `0x945b9ca2ca9c795d975886842d42cb76d4c7f869dcd0fe3dd017c8ffadf7f580`, run `runs/20261217T115013Z-pqsab-withdraw`. It is ready at unix 1797551424 (2026-12-17 23:50:24 UTC); before that `executeWithdrawal` from the owner reverts with `WithdrawalNotReady()` (`0x0f2ca6e7`, eth_call). The execution is not measured yet.
 
 Limits: one run, one output per case; the token and the settler are measurement fixtures (the settler lets anyone settle an approval given to it); the 1:1 rate is an assumption; the paymaster is the unconfirmed reference build of section 7.
+
+## 14. Payment and ERC-8441 announcement in one transaction, variant B3 (devnet, 17 December 2026)
+
+Run `runs/20261217T122730Z-pqsab-b3`, command `./run.sh pqsab-b3` (`pqsab run8`), blocks 21882 to 21896, 26 PASS, 0 FAIL. Variant B3 of `research/pqsab-born-pq-plan.md`: the B2 payment of section 11 with a second batch entry that calls the ERC-5564 announcer at its canonical address `0x55649E01B5Df198D18D95b5cc5051630cfD45564` (code present on the devnet, used for the 15 Dec announcements). The sender is a PQSAB account of the same 226 byte build, created by the funder EOA with a B1 call (setup, the only ECDSA step). No secp256k1 proof in any payment or spend.
+
+The announcement is `announce(3, output, ephemeralPubKey, metadata)`: schemeId 3, the output's account address as `stealthAddress`, an `ephemeralPubKey` of 1,121 bytes (the length of the scheme 3 field in the 15 Dec announcement `0x0c290e427cc0a46ad6ebeb472cd8edef490df8fdb9acd725b9b547f88fbffb8c`) and the 57 byte native transfer metadata (view tag, `0xee` x 24, amount). The key bytes and the view tag are random: the run measures the cost and the event, not discovery. How a recipient scans a born-PQ output from a scheme 3 announcement is not specified and not tested.
+
+| case | step | block | gas used | tx |
+|---|---|---:|---:|---|
+| b3-sender | setup: B1 call creating the sender account (funder EOA) | 21882 | 566,718 | `0x82c935a4293c076526a22ae82eeb5c382cabe1ec17d576bedf2eae11b06f256f` |
+| b2-control | payment, factory entry only | 21884 | 939,268 | `0x6c066827d626fe7669ad2fcaeffe29adcde2ecc492dc0557998a771a66e1587d` |
+| b2-control | first spend | 21886 | 392,288 | `0xccf2cd38ab15a7a4c68a3204d85199931827fd82df360464744e866fbf3de6d8` |
+| b3-1 | payment and announcement | 21887 | 1,035,012 | `0x44d88a5468b50db12868a8a75966918282565ce2aaa00d0fd6a1de13de64746f` |
+| b3-1 | first spend | 21889 | 392,288 | `0xafeb51be3e321404fd3ec8cf6b5d7b604199e4142a5144ca9b0072fb7901ce53` |
+| b3-2 | payment and announcement | 21890 | 1,035,012 | `0xe9834855762d39602d1dd99a41a750ad33b3ee902e59e2d4f34ecb9ae24f9b51` |
+| b3-2 | first spend | 21892 | 392,288 | `0xc38f4a83a31fbbebd0b3c3f7d3a54b476d75ec32d19355ca0b4cf92b3bf21425` |
+| b3-3 | payment and announcement | 21893 | 1,035,012 | `0x89d1be9be0dd031b75a778bfb2b67ec603fd27075a28997327113dd67b536649` |
+| b3-3 | first spend | 21895 | 392,288 | `0x38252fb7624795de4e6191e1376ea0d410426169aae3c26cffeb317d0d48ff25` |
+| b3-sender | sweep of the rest to the funder | 21896 | 392,288 | `0x47308feb4df86c4bf9d0f652756f399cb7f55611a6fe52cc5408adfe8ded4b3e` |
+
+Frames of the payment (devnet, every status 1):
+
+| frame | B2 control | B3 (three of three) |
+|---|---:|---:|
+| `proof` (leanSPHINCS) | 21,300 | 21,300 |
+| `self_verify` | 389 / 6,000 | 389 / 6,000 |
+| `user_op` data bytes | 353 | 1,849 |
+| `user_op` execution / limit | 24,659 / 120,000 | 45,473 / 160,000 |
+| `user_op` state | 529,380 | 529,380 |
+
+In each B3 payment the `user_op` frame receipt holds the announcer's `Announcement` event with schemeId 3, the output as `stealthAddress`, the sender account as `caller`, and the sent key and metadata bytes (tool check).
+
+Reading (PAPER, from the receipts and the EIP-8141 formulas the tool prints):
+
+- B3 pays calldata floor plus state gas: 505,632 + 529,380 = 1,035,012, the receipt. The standard side (intrinsic 130,641 to 130,677 plus 67,162 execution) stays below the floor.
+- B3 minus B2: +95,744 gas, all of it floor: the announcer batch entry is 1,496 bytes (84 entry header plus 1,412 calldata), 1,496 x 64 = 95,744. The announcer's 20,814 execution gas (45,473 minus 24,659) stays under the floor and costs nothing here.
+- The recipient side does not change: 392,288 in three of three.
+- A separate announcement signed by the same PQ account would be its own frame transaction paying its own leanSPHINCS floor, about 392,288 - 84 x 64 + 1,496 x 64 = 482,656 (PAPER, not sent). In one batch the announcement costs 95,744. The 105,368 of the 15 Dec announcement is an ECDSA sender and not comparable for a PQ only sender.
+
+Limits: one run, three repeats and one B2 control, one day; random key bytes of the scheme 3 length; unreviewed 226 byte measurement build; the `key_id`-before-spend trade-off of B1 applies to B3 as well, and the announcement in the same transaction as the deploy names the output in an event at the block it becomes a known PQSAB account.

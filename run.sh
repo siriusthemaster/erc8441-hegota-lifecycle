@@ -13,6 +13,8 @@
 #   ./run.sh pqsab-b2              measure variant B2 (a deployed PQ account pays a fresh output with a SENDER frame batch
 #                                  entry to the factory, no secp256k1 proof in payment or spend), B0 and B1 controls,
 #                                  write runs/<id>-pqsab-b2/
+#   ./run.sh pqsab-b3              measure variant B3 (the B2 payment plus the ERC-5564 announcement as a second entry of the
+#                                  same SENDER batch, no secp256k1 proof), B2 control, write runs/<id>-pqsab-b3/
 #   ./run.sh pqsab-sponsor-reimburse   draft test case 3: sponsored first spend of a token-only output, sponsor reimbursed
 #                                      in the user_op or by a post_op frame, then a paymaster withdrawal request (needs Foundry),
 #                                      write runs/<id>-pqsab-sponsor-reimburse/
@@ -42,6 +44,7 @@ case "${1:-run}" in
   pqsab-third-party) ./scripts/build-spamoor.sh; ./bin/pqsab run3; exit $? ;;
   pqsab-born-pq) ./scripts/build-spamoor.sh; ./bin/pqsab run4; exit $? ;;
   pqsab-b2) ./scripts/build-spamoor.sh; ./bin/pqsab run5; exit $? ;;
+  pqsab-b3) ./scripts/build-spamoor.sh; ./bin/pqsab run8; exit $? ;;
   pqsab-sponsor-reimburse) forge build --root sponsor --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run7; exit $? ;;
   pqsab-withdraw) ./scripts/build-spamoor.sh; ./bin/pqsab withdraw; exit $? ;;
   vouch-frames) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run6; exit $? ;;
@@ -55,7 +58,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,25p' "$0"; exit 2 ;;
+  *) sed -n '2,27p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

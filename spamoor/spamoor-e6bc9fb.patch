@@ -1823,12 +1823,295 @@ index 0000000..575efd2
 +	r.sendCall("paymaster", "execute-withdrawal", paymaster, selector("executeWithdrawal()"), envUint("WITHDRAW_GAS", 500_000))
 +	fmt.Printf("funder balance %s -> %s wei, paymaster holds %s wei; report in %s\n", before, balanceOf(r.funder), balanceOf(paymaster), r.dir)
 +}
+diff --git a/cmd/pqsab/c037.go b/cmd/pqsab/c037.go
+new file mode 100644
+index 0000000..88e737b
+--- /dev/null
++++ b/cmd/pqsab/c037.go
+@@ -0,0 +1,277 @@
++// Variant B3 of the "born as a PQ account" plan (research/pqsab-born-pq-plan.md, command
++// `run8`): the B2 payment (a deployed PQ only account pays a fresh output with a SENDER
++// frame batch entry to the factory) with the ERC-5564 announcement as a second entry of
++// the same batch, so deploy, funding and announcement are one leanSPHINCS signed frame
++// transaction with no secp256k1 proof. A B2 control without the announcement runs in the
++// same run for the difference. The announcement carries schemeId 3, the output address
++// as stealthAddress, an ephemeral key field of the length of the 15 Dec scheme 3
++// announcement (1,121 bytes) and the 57 byte native transfer metadata. Its contents are
++// random bytes of that length: the run measures cost and the event, not discovery.
++package main
++
++import (
++	"bytes"
++	"crypto/rand"
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"os"
++	"path/filepath"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/crypto"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// ERC-5564 announcer at its canonical address (deployed on hegota-devnet-0, used on 15 Dec).
++var (
++	announcer         = common.HexToAddress("0x55649E01B5Df198D18D95b5cc5051630cfD45564")
++	announcementTopic = crypto.Keccak256Hash([]byte("Announcement(uint256,address,address,bytes,bytes)"))
++)
++
++const (
++	schemeID       = 3
++	ephemeralBytes = 1121 // length of the scheme 3 ephemeralPubKey in the 15 Dec announcement
++)
++
++// announceCall is the calldata of announce(uint256 schemeId, address stealthAddress,
++// bytes ephemeralPubKey, bytes metadata).
++func announceCall(stealth common.Address, eph, meta []byte) []byte {
++	pad := func(b []byte) []byte {
++		out := append([]byte{}, b...)
++		if n := len(out) % 32; n != 0 {
++			out = append(out, make([]byte, 32-n)...)
++		}
++
++		return out
++	}
++	word := func(v int) []byte { return common.LeftPadBytes(big.NewInt(int64(v)).Bytes(), 32) }
++
++	data := selector("announce(uint256,address,bytes,bytes)")
++	data = append(data, word(schemeID)...)
++	data = append(data, common.LeftPadBytes(stealth.Bytes(), 32)...)
++	data = append(data, word(128)...)
++	data = append(data, word(128+32+len(pad(eph)))...)
++	data = append(data, word(len(eph))...)
++	data = append(data, pad(eph)...)
++	data = append(data, word(len(meta))...)
++
++	return append(data, pad(meta)...)
++}
++
++// nativeMetadata is the ERC-5564 metadata of a native transfer: view tag, 0xeeeeeeee,
++// the 0xee.. token address, the amount.
++func nativeMetadata(viewTag byte, amount *big.Int) []byte {
++	meta := []byte{viewTag}
++	meta = append(meta, bytes.Repeat([]byte{0xee}, 24)...)
++
++	return append(meta, common.BigToHash(amount).Bytes()...)
++}
++
++func randomBytes(n int) []byte {
++	b := make([]byte, n)
++	if _, err := rand.Read(b); err != nil {
++		fatal("rand: %v", err)
++	}
++
++	return b
++}
++
++type frameLog struct {
++	Address string   `json:"address"`
++	Topics  []string `json:"topics"`
++	Data    string   `json:"data"`
++}
++
++// frameLogs returns the logs of every frame receipt of a stored receipt.
++func frameLogs(path string) [][]frameLog {
++	body, err := os.ReadFile(path)
++	if err != nil {
++		return nil
++	}
++
++	var rc struct {
++		Frames []struct {
++			Logs []frameLog `json:"logs"`
++		} `json:"frameReceipts"`
++	}
++
++	_ = json.Unmarshal(body, &rc)
++
++	out := make([][]frameLog, len(rc.Frames))
++	for i, f := range rc.Frames {
++		out[i] = f.Logs
++	}
++
++	return out
++}
++
++// findAnnouncement looks for the announcer's event in frame `frame` and checks its fields.
++func findAnnouncement(logs [][]frameLog, frame int, stealth, caller common.Address, eph, meta []byte) bool {
++	if frame >= len(logs) {
++		return false
++	}
++
++	for _, l := range logs[frame] {
++		if common.HexToAddress(l.Address) != announcer || len(l.Topics) != 4 || common.HexToHash(l.Topics[0]) != announcementTopic {
++			continue
++		}
++
++		d := common.FromHex(l.Data)
++		if len(d) < 64 {
++			continue
++		}
++
++		eo, mo := new(big.Int).SetBytes(d[:32]).Uint64(), new(big.Int).SetBytes(d[32:64]).Uint64()
++		if eo+32 > uint64(len(d)) || mo+32 > uint64(len(d)) {
++			continue
++		}
++
++		el, ml := new(big.Int).SetBytes(d[eo:eo+32]).Uint64(), new(big.Int).SetBytes(d[mo:mo+32]).Uint64()
++		if eo+32+el > uint64(len(d)) || mo+32+ml > uint64(len(d)) {
++			continue
++		}
++
++		if common.HexToHash(l.Topics[1]).Big().Uint64() == schemeID &&
++			common.HexToAddress(l.Topics[2]) == stealth && common.HexToAddress(l.Topics[3]) == caller &&
++			bytes.Equal(d[eo+32:eo+32+el], eph) && bytes.Equal(d[mo+32:mo+32+ml], meta) {
++			return true
++		}
++	}
++
++	return false
++}
++
++func cmdRun8() {
++	r := newRunner("-pqsab-b3")
++
++	if len(codeOf(announcer)) == 0 {
++		fatal("no code at the ERC-5564 announcer %s on chain %s: B3 cannot run here", announcer.Hex(), r.chainID)
++	}
++
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 50_000_000_000_000_000))
++	repeats := int(envUint("REPEATS", 3))
++	senderFund := new(big.Int).Add(new(big.Int).Mul(fund, big.NewInt(int64(repeats+1))), new(big.Int).SetUint64(envUint("SENDER_FEES_WEI", 80_000_000_000_000_000)))
++
++	if have := balanceOf(r.funder); have.Cmp(senderFund) < 0 {
++		fatal("funder %s holds %s wei, needs %s", r.funder.Hex(), have, senderFund)
++	}
++
++	logf("run %s  funder %s  runtime %d bytes  announcer code %d bytes", r.rep.RunID, r.funder.Hex(), r.rep.RuntimeBytes, len(codeOf(announcer)))
++	r.rep.Outputs["announcer"] = announcer.Hex()
++
++	codeState := uint64(r.rep.RuntimeBytes) * txtypes.CostPerStateByte
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++	base := spendOpts{
++		deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState,
++		verifyGas: envUint("VERIFY_GAS", 6_000), sink: r.funder,
++	}
++
++	fresh := func(name string) *output {
++		o := newOutput(name, r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		return o
++	}
++
++	recipientSpend := func(o *output) *txRow {
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(o.Address)
++
++		tx, kinds := r.spend(o, opt)
++		row := r.sendFrameTx(o.Name, "first-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: first spend %v with nonce %d included with all frame statuses 1", o.Name, kinds, opt.nonce)
++
++		return row
++	}
++
++	// The sender: a PQ only account, born with a B1 call of the funder (setup, ECDSA).
++	sender := fresh("b3-sender")
++	r.factoryDeploy(sender, "setup-sender", senderFund)
++	r.check(bytes.Equal(codeOf(sender.Address), sender.Runtime), "b3-sender: code at %s equals the expected runtime code", sender.Address.Hex())
++
++	// pay sends one payment from the sender; with announce, the batch gets the announcer entry.
++	pay := func(o *output, label string, announce bool) (*txRow, []byte, []byte) {
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(sender.Address)
++		opt.batch = batchEntry(factory, fund, o.deployData())
++		opt.userOpGas = envUint("B2_USEROP_GAS", 120_000)
++		opt.userOpState = codeState + accountState
++
++		var eph, meta []byte
++		if announce {
++			eph, meta = randomBytes(ephemeralBytes), nativeMetadata(randomBytes(1)[0], fund)
++			opt.batch = append(opt.batch, batchEntry(announcer, new(big.Int), announceCall(o.Address, eph, meta))...)
++			opt.userOpGas = envUint("B3_USEROP_GAS", 160_000)
++		}
++
++		tx, kinds := r.spend(sender, opt)
++		row := r.sendFrameTx(o.Name, label, tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: payment %v from the PQ account %s with nonce %d included with all frame statuses 1", o.Name, kinds, sender.Address.Hex(), opt.nonce)
++
++		return row, eph, meta
++	}
++
++	// B2 control in the same run.
++	o := fresh("b2-control")
++	b2pay, _, _ := pay(o, "pay-pq-to-pq", false)
++
++	var b2spend *txRow
++
++	if b2pay.framesOK() {
++		waitCode(o.Address)
++		b2spend = recipientSpend(o)
++	}
++
++	var b3pay, b3spend *txRow
++
++	for i := 1; i <= repeats; i++ {
++		o := fresh(fmt.Sprintf("b3-%d", i))
++
++		row, eph, meta := pay(o, "pay-and-announce", true)
++		if !row.framesOK() {
++			continue
++		}
++
++		waitCode(o.Address)
++
++		userOp := len(row.Frames) - 1
++		logs := frameLogs(filepath.Join(r.dir, "receipts", row.Hash+".json"))
++		r.check(onlyLeanProofs(row), "%s: the payment carries only leanSPHINCS proof frames (no secp256k1)", o.Name)
++		r.check(findAnnouncement(logs, userOp, o.Address, sender.Address, eph, meta),
++			"%s: user_op frame receipt holds Announcement(3, %s, caller %s) from %s with the sent ephemeralPubKey (%d bytes) and metadata (%d bytes)",
++			o.Name, o.Address.Hex(), sender.Address.Hex(), announcer.Hex(), len(eph), len(meta))
++		r.check(balanceOf(o.Address).Cmp(fund) == 0, "%s: output balance after the payment equals the batch value (%s wei)", o.Name, fund)
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: output is a deployed PQ account at payment", o.Name)
++
++		spend := recipientSpend(o)
++		if !spend.framesOK() {
++			continue
++		}
++
++		r.check(onlyLeanProofs(spend), "%s: the first spend carries only leanSPHINCS proof frames (no secp256k1)", o.Name)
++		r.info("%s: sender pays %d gas (with announcement), recipient pays %d gas", o.Name, row.GasUsed, spend.GasUsed)
++		b3pay, b3spend = row, spend
++	}
++
++	if b2spend != nil && b3spend != nil {
++		r.info("B3 minus B2 control: sender %d, recipient %d; calldata floor B3 %d, B2 %d (difference %d)",
++			int64(b3pay.GasUsed)-int64(b2pay.GasUsed), int64(b3spend.GasUsed)-int64(b2spend.GasUsed),
++			b3pay.Floor, b2pay.Floor, int64(b3pay.Floor)-int64(b2pay.Floor))
++	}
++
++	// Return what is left in the sender account to the funder.
++	opt := base
++	opt.noDeploy = true
++	opt.nonce = nonceOf(sender.Address)
++	tx, kinds := r.spend(sender, opt)
++	sweep := r.sendFrameTx(sender.Name, "sweep-back", tx, kinds, 5*time.Minute)
++	r.check(sweep.framesOK(), "b3-sender: sweep back to the funder included with all frame statuses 1")
++
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..94befe2
+index 0000000..dcb321b
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1026 @@
+@@ -0,0 +1,1028 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -2849,10 +3132,12 @@ index 0000000..94befe2
 +		cmdRun6()
 +	case len(os.Args) == 2 && os.Args[1] == "run7":
 +		cmdRun7()
++	case len(os.Args) == 2 && os.Args[1] == "run8":
++		cmdRun8()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex
