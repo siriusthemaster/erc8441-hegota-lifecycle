@@ -65,6 +65,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T132016Z-warm-split` | `./run.sh warm-split` (17 Dec) | 13:20:16 | 22146 to 22161 | 33 PASS, 0 FAIL |
 | `runs/20261217T133032Z-pqsab-repeat` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-repeat` (17 Dec) | 13:30:32 | 22198 to 22263 | 45 PASS, 0 FAIL |
 | `runs/20261217T134740Z-pqsab-small` | `FEE_CAP_WEI=2000000000 ./run.sh pqsab-small` (17 Dec) | 13:47:40 | 22282 to 22300 | 19 PASS, 0 FAIL |
+| `runs/20261217T135349Z-warm-split` | `./run.sh warm-split` (rerun of 13:20:16, 17 Dec) | 13:53:49 | 22313 to 22328 | 33 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -473,3 +474,13 @@ The receipt names the paymaster `0x912e…` as payer in both sponsored cases; th
 Reading (devnet, with PAPER arithmetic): the transaction still pays the calldata floor plus state gas. Small `MODE_PQ` saves 93,394 gas per first spend = 61 octets x 1,530 (93,330) plus 64 of floor for the one init code octet less (floor 411,872 against 411,936). Small `MODE_AND` saves 41,810 = 29 x 1,530 (44,370) minus 2,560 of floor, because its init code is 40 octets longer (the prefix carries the AND program and a bigger constructor). Both small builds create a new account inside the `deploy` frame with a prefix state limit under 500,000 (436,050 and 485,010), which the 226 build cannot (529,380). That is the state gas of a token-only output; a run with a token is planned in `research/token-only-plan.md`.
 
 Limits: one output per case, no negative case (a wrong `key_id`, a missing secp256k1 proof) was sent for the small builds; both programs are measurement builds and not reviewed; the constructor does not check the mode octet of the init code against its build.
+
+## 20. Run reproducibility: the warm access split run again (devnet, 17 December 2026)
+
+`./run.sh warm-split` (section 17) was run again with the same inputs: same command, same account `0xDe8dB0133bE401A9B575BB749833537a72343E45` and fixture, same five variants and three repeats, same fee cap (10 gwei) and tip (1 gwei). Run `runs/20261217T135349Z-warm-split`, blocks 22313 to 22328, 33 PASS, 0 FAIL, 34 minutes after the first run (blocks 22146 to 22161). The tool binary differs from the first run only in receipt decoding (the C-040 fix, section 18), not in what it sends. The helper is deployed again by each run, so its address differs (`0xF742C67448b36084cafD8d6cbDc9cC5281c7a8A9`, setup `0xa2df8b47884fadcccb9499a6dc31b75d492bee319b5bfb1d4ba22432573006f4`).
+
+`python3 scripts/compare-runs.py runs/20261217T132016Z-warm-split runs/20261217T135349Z-warm-split` matches the 16 transactions by case and step and compares tx gas and every frame's status, execution and state gas: 16 of 16 identical, 0 differ. Measured frame execution 17,741 (cold), 14,841 (account), 14,841 (fixture), 11,941 (both), 11,941 (tstore) in three of three again; tx gas 213,925, 42,016, 46,112, 46,112, 50,208, 60,960. The receipts of the rerun came in three forms (pair 7, combined 5, split 3); the values agree in all of them.
+
+The same script on the two `./run.sh pqsab` runs of 16 December (section 4) finds 10 of 11 identical and one difference: the `deploy` frame of `0x2e49d681…` recorded as 361,090 execution gas in run 1, the combined receipt form that the tool of that day stored as execution (C-040); 15,310 + 345,780 in every other receipt. With the normalisation rule of `research/receipt-forms.md` the two runs agree.
+
+Reading (devnet): with the same inputs the devnet gives the same gas to the unit across reruns, here 34 minutes apart and, for sections 4 to 8 and 18, one day apart. Differences seen so far come from the tooling (receipt form decoding), not from the chain.
