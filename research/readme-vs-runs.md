@@ -2,7 +2,7 @@
 
 Every number, tx hash and address in `README.md` at commit 2ed33b6 was looked up in the files under `runs/` (and `corpus/slhdsa-128s/` for the corpus section). Method: a script took every number of three or more digits and every hex string from the README and searched the run files for it (decimal, and the `0x` hex form used in receipts); each hit was then checked to be in the run folder the README names, and each miss was looked at by hand. Line numbers refer to `README.md` at 2ed33b6. Runs added after 2ed33b6 on other branches are not covered.
 
-Result: 4 claims do not match or are not supported by the run files, 7 are not in any run file (build facts, spec facts or session observations), the rest match. Derived numbers (differences and sums) recompute exactly.
+Result: 4 claims do not match or are not supported by the run files, 8 are not in any run file (build facts, spec facts or session observations), the rest match. Derived numbers (differences and sums) recompute exactly.
 
 ## Mismatches and unsupported claims
 
@@ -17,6 +17,7 @@ Result: 4 claims do not match or are not supported by the run files, 7 are not i
 
 | line | claim | where it comes from instead |
 |---:|---|---|
+| 41 | ERC-5564 announcer and ERC-6538 registry at `0x55649E01…5564` and `0x6538E6bf…6538` | canonical addresses; the lifecycle run files do not name the contracts they called |
 | 56 | `registerKeys`, first entry for an address (earlier tx): 4,563,569 gas | an earlier tx outside the run folder; no hash in the README |
 | 63 | leanSPHINCS proof frame "21,200 plus access" | the 21,300 total is in the run files; the 21,200 split is a spec value |
 | 88 | runtime code 226 bytes "(173 code, 53 immutable)" | 226 and `initcodeBytes` 237 are in every pqsab `report.json`; the 173/53 split is from the account source (`cmd/pqsab/account.geas` in the patch) |
