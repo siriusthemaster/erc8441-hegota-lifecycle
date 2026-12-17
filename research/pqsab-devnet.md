@@ -32,6 +32,7 @@ Layouts sent:
 ./run.sh pqsab-and-sponsored   # MODE_AND and sponsored cases, writes runs/<id>-pqsab-and-sponsored/
 ./run.sh pqsab-third-party     # spend after a third party deploy (M6), writes runs/<id>-pqsab-third-party/
 ./run.sh pqsab-b2              # PQ account pays PQ account (B2) with B0 and B1 controls, writes runs/<id>-pqsab-b2/
+./run.sh vouch-frames          # EIP-8151 TSTORE vouch across frames of a frame transaction, writes runs/<id>-vouch-frames/
 ```
 
 Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed transactions) and `rpc/` (raw answers).
@@ -45,6 +46,9 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261216T184121Z-pqsab-and-sponsored` | `./run.sh pqsab-and-sponsored` | 18:41:21 | 16568 to 16614 | 24 PASS, 0 FAIL |
 | `runs/20261216T211158Z-pqsab-third-party` | `./run.sh pqsab-third-party` (M6) | 21:11:59 | 17319 to 17338 | 14 PASS, 0 FAIL |
 | `runs/20261217T112553Z-pqsab-b2` | `./run.sh pqsab-b2` (B2, 17 Dec) | 11:25:53 | 21574 to 21591 | 24 PASS, 0 FAIL |
+| `runs/20261217T113317Z-vouch-frames` | `./run.sh vouch-frames` (17 Dec) | 11:33:17 | 21611 to 21617 | 10 PASS, 0 FAIL |
+
+`runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
 
 An earlier run, `runs/20261216T182949Z-pqsab`, stopped at the 300,000 case on a fee pricing bug in the tool. It is kept in the repo and is not used in the tables.
 
@@ -206,3 +210,19 @@ Reading the 939,268 (PAPER, from the receipt fields and the EIP-8141 formulas th
 - So the extra 372,550 of B2 over B1 is the price of a PQ signature instead of an ECDSA one on the sender side, not of the deploy: a type 2 factory call pays 37,338 outside the state gas, the PQ frame transaction 409,888.
 
 Limits: one run, three repeats, one day; the sender account was created by the funder EOA (ECDSA) before the measured pair; the account is the unreviewed 226 byte measurement build; B3 (payment and ERC-8441 announcement in one batch) is not measured yet. The trade-off of section 2 of the plan (code and `key_id` on chain before the spend) applies to B2 as to B1.
+
+## 12. EIP-8151 TSTORE vouch across frames (devnet, 17 December 2026)
+
+Run `runs/20261217T113317Z-vouch-frames`, command `./run.sh vouch-frames` (`pqsab run6`), blocks 21611 to 21617, 10 PASS, 0 FAIL. Not a PQSAB measurement: it uses the same tool and funder for the vouch fixture of `vouch/`.
+
+Setup (devnet): fixture `0x2554385808112ABf01a534a1071E360657C1Ca86` (5,402,484 gas, `0xdaf8086bf3ebaa83bd150d1b046d6e10a9b0dec3550877f4d8ce7ef29fff95c1`), migrator (227,888, `0xeeb60e6d24e7953fb5c3dd2746a6c6553e46024a7a909cdbaad236c37651e1e2`), account `0xDe8dB0133bE401A9B575BB749833537a72343E45` funded (204,600, `0x089b54326530a40cf9f8e48d49d0bd8ce7e695642e3fa3efb3711c43ec3e9413`) and migrated with EIP-7851 to `0xef0101 || fixture` (type 4, 67,500, `0xd02ca7b19279c50413659ea62242f69868f3dd860498dae1dc2a691e0985da03`).
+
+Frame transactions of the funder EOA: `proof` (secp256k1, 3,100), `self_verify` (default code, 100), then `SENDER` frames to the account.
+
+| tx | gas used | frame 2: `run(TSTORE)` | frame 3: `run(NONE)`, same signature |
+|---|---:|---|---|
+| cross-frame, block 21615, `0x53390c34086f84795e8bfd1f3d2c9a9f574f0e32c01ee00c1ae7f2135b2c792e` | 60,960 | ecRecover account, account; 18,074 execution | ecRecover empty, empty; 11,941 execution |
+| cross-frame-batch (frames 2 and 3 atomic batch), block 21616, `0xb5d7c794c039758779a7a7e86d84b7a241ebfb98877b501e6d6ac919a8a7fc98` | 60,960 | account, account; 18,074 | empty, empty; 11,941 |
+| no-vouch control (frame 2 only, `run(NONE)`), block 21617, `0x89323eebfd488312759295d5b111bfab59dff191016ead7aa37786f685ed0279` | 42,016 | empty, empty; 17,741 | |
+
+The devnet discards transient storage between frames, inside an atomic batch too, as EIP-8141 specifies. A TSTORE vouch is only good for an `ecRecover` in the same frame. This replaces the PAPER cross-frame row of the TSTORE rule in `vouch/README.md`. The VOUCH precompile row (PR 12949, "still set") stays PAPER; the devnet does not implement it.

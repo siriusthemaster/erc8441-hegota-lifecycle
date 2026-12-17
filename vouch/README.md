@@ -60,7 +60,8 @@ Outcome of `ecRecover` for the account's signature after each vouch step. "devne
 | less than 100 gas sent to `0x12` | not applicable | call fails, no vouch (local, threshold approximate) |
 | withdraw before the transaction ends | TSTORE 0, next recover is empty (devnet, local) | not possible (PAPER, PR text) |
 | next transaction | gone (devnet, local) | gone (local) |
-| next frame of an EIP-8141 frame transaction | gone, transient storage is cleared between frames (PAPER) | still set (PAPER) |
+| next frame of an EIP-8141 frame transaction | gone (devnet, run `runs/20261217T113317Z-vouch-frames`, tx 0x53390c34...) | still set (PAPER) |
+| next frame inside one atomic batch | gone (devnet, tx 0xb5d7c794...) | still set (PAPER) |
 | the vouch step of the other rule | a call to `0x12` does nothing (devnet, local) | a TSTORE of the slot does nothing (local) |
 | code run by `DELEGATECALL` from the account | can vouch (PAPER) | can vouch (PAPER) |
 | a contract that already calls `0x12` | no effect | now pays 100 gas, and halts if the call is static (PAPER; devnet today: static call succeeds) |
@@ -69,7 +70,21 @@ Outcome of `ecRecover` for the account's signature after each vouch step. "devne
 
 - One devnet run, one account, one fixture build. The `ecRecover` and vouch step numbers were the same in every transaction of the run.
 - The fixture's numbers include a few gas of `PUSH`, `GAS` and `SUB` around the measured instruction: 11 for the TSTORE step, 25 for a call.
-- Frame transactions were not run. The cross-frame rows are from the EIP-8141 and PR 12949 texts.
+- The TSTORE cross-frame rows were measured on the devnet on 17 December (`./run.sh vouch-frames`, see below). The VOUCH cross-frame rows are from the PR 12949 text.
 - The local `ecRecover` model reads the account's transient storage through a view function of the fixture. The real precompile reads it directly.
 - The local VOUCH model treats its own transient storage as the per-transaction set. That gives the three properties the PR names (transaction lifetime, rollback with a reverting scope, halt in a static context), but not the price and not the "always warm" status.
 - The RPC endpoint balances between clients (erigon and geth answered `web3_clientVersion`). Receipts do not say which client built a block.
+
+## Across frames (devnet, 17 December 2026)
+
+`./run.sh vouch-frames` (`pqsab run6` in the spamoor patch) deploys the fixture, migrates a fresh throwaway EOA to it with EIP-7851 (`0xef0101 || fixture`), then sends frame transactions of the funder EOA (default code: secp256k1 `proof`, `self_verify`) whose `SENDER` frames call the account. The fixture's `Measured` event in each frame receipt gives what `ecRecover` (0x01) returned for the account's own signature. Run `runs/20261217T113317Z-vouch-frames`, all frame statuses 1, all checks PASS.
+
+| tx | frame | call | vouch step | ecRecover, then again | execution gas of the frame |
+|---|---:|---|---|---|---:|
+| cross-frame, block 21615, `0x53390c34086f84795e8bfd1f3d2c9a9f574f0e32c01ee00c1ae7f2135b2c792e` | 2 | `run(TSTORE)` | ok, 171 | account (3,325), account (3,325) | 18,074 |
+| | 3 | `run(NONE)`, same input | none | empty (3,325), empty (3,325) | 11,941 |
+| cross-frame-batch (frames 2 and 3 in one atomic batch), block 21616, `0xb5d7c794c039758779a7a7e86d84b7a241ebfb98877b501e6d6ac919a8a7fc98` | 2 | `run(TSTORE)` | ok, 171 | account, account | 18,074 |
+| | 3 | `run(NONE)`, same input | none | empty, empty | 11,941 |
+| no-vouch control, block 21617, `0x89323eebfd488312759295d5b111bfab59dff191016ead7aa37786f685ed0279` | 2 | `run(NONE)` | none | empty, empty | 17,741 |
+
+The vouch written in one frame is not visible in the next frame, also not inside one atomic batch: the devnet discards transient storage between frames, as EIP-8141 says ("Discard the TSTORE and TLOAD transient storage between frames"). Under the TSTORE rule a vouch therefore only works for an `ecRecover` in the same frame. Frame 3 used 5,800 execution gas less than the control's only `SENDER` frame (11,941 against 17,741): the account was already warm from frame 2, since the warm and cold journal is shared across frames (EIP-8141). How the 5,800 splits is not measured. Frame 2 with the vouch used 333 more than the control frame; 171 of it is the vouch step.

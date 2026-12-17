@@ -1,0 +1,31 @@
+{
+  "runId": "20261217T113255Z",
+  "chainId": 705632405,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "web3ClientVersion": "reth/v2.12.1-0799c5a/x86_64-unknown-linux-gnu",
+  "startedUTC": "2026-12-17T11:32:56Z",
+  "funder": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+  "factory": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+  "initcodeBytes": 237,
+  "runtimeBytes": 226,
+  "accountInitcodePrefixKeccak": "0xc0037922731a9050799ff10c8a2212eea06fe86620c6ed2a1be1954c92d19f28",
+  "feeCapWei": "10000000000",
+  "tipCapWei": "1000000000",
+  "outputs": {},
+  "txs": [
+    {
+      "case": "setup",
+      "label": "deploy-vouch-fixture",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee",
+      "included": true,
+      "block": 21609,
+      "gasUsed": 3000000,
+      "topLevelStatus": "0x0",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee\"}"
+    }
+  ],
+  "checks": null
+}

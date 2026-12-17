@@ -1,0 +1,58 @@
+{
+  "cross-frame": [
+    {
+      "frame": 2,
+      "variant": 1,
+      "vouchOk": true,
+      "vouchGas": 171,
+      "firstEcRecover": "account",
+      "gas1": 3325,
+      "secondEcRecover": "account",
+      "gas2": 3325
+    },
+    {
+      "frame": 3,
+      "variant": 0,
+      "vouchOk": true,
+      "vouchGas": 0,
+      "firstEcRecover": "empty",
+      "gas1": 3325,
+      "secondEcRecover": "empty",
+      "gas2": 3325
+    }
+  ],
+  "cross-frame-batch": [
+    {
+      "frame": 2,
+      "variant": 1,
+      "vouchOk": true,
+      "vouchGas": 171,
+      "firstEcRecover": "account",
+      "gas1": 3325,
+      "secondEcRecover": "account",
+      "gas2": 3325
+    },
+    {
+      "frame": 3,
+      "variant": 0,
+      "vouchOk": true,
+      "vouchGas": 0,
+      "firstEcRecover": "empty",
+      "gas1": 3325,
+      "secondEcRecover": "empty",
+      "gas2": 3325
+    }
+  ],
+  "no-vouch": [
+    {
+      "frame": 2,
+      "variant": 0,
+      "vouchOk": true,
+      "vouchGas": 0,
+      "firstEcRecover": "empty",
+      "gas1": 3325,
+      "secondEcRecover": "empty",
+      "gas2": 3325
+    }
+  ]
+}

@@ -1129,12 +1129,374 @@ index 0000000..54874d6
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c022.go b/cmd/pqsab/c022.go
+new file mode 100644
+index 0000000..b1f5660
+--- /dev/null
++++ b/cmd/pqsab/c022.go
+@@ -0,0 +1,356 @@
++// EIP-8151 TSTORE vouch across the frames of an EIP-8141 frame transaction (command `run6`).
++// The fixture of vouch/src/VouchFixture.sol is the code of a rejected account (EIP-7851
++// 0xef0101 delegation, set up by the run). A frame transaction of the funder EOA (default
++// code, secp256k1 proof) calls that account in SENDER frames: the first writes the vouch
++// with TSTORE and asks ecRecover twice, the next one asks ecRecover again for the same
++// signature without vouching. The fixture's `Measured` event in each frame receipt shows
++// what ecRecover returned, which under the TSTORE rule is the account only while the vouch
++// slot of its transient storage is non-zero. EIP-8141 says transient storage is discarded
++// between frames; the run shows what the devnet does, with and without an atomic batch.
++package main
++
++import (
++	"bytes"
++	"crypto/ecdsa"
++	"encoding/hex"
++	"encoding/json"
++	"math/big"
++	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/common/hexutil"
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/crypto"
++	"github.com/holiman/uint256"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// Fixture variants used here (vouch/src/VouchFixture.sol).
++const (
++	variantNone   = 0
++	variantTstore = 1
++)
++
++// migratorInit deploys the LeanMigrator of src/vouch.ts: only the account itself may call,
++// then SETSELFDELEGATE(calldata[0:32]).
++var migratorInit = common.FromHex("0x600d600a5f39600d5ff3" + "3330146009575f5ffd5b5f35a7")
++
++var (
++	measuredTopic = crypto.Keccak256Hash([]byte("Measured((uint8,bool,uint256,uint256,bytes32,uint256,uint256,bytes32,uint256))"))
++	runSelector   = crypto.Keccak256([]byte("run(uint8,address,bytes)"))[:4]
++	ecRecoverAddr = common.BytesToAddress([]byte{0x01})
++)
++
++func fixtureArtifact() (initcode, runtime []byte) {
++	path := env("VOUCH_ARTIFACT", "vouch/out/VouchFixture.sol/VouchFixture.json")
++
++	body, err := os.ReadFile(path)
++	if err != nil {
++		fatal("read %s (run forge build --root vouch): %v", path, err)
++	}
++
++	var art struct {
++		Bytecode struct {
++			Object string `json:"object"`
++		} `json:"bytecode"`
++		Deployed struct {
++			Object string `json:"object"`
++		} `json:"deployedBytecode"`
++	}
++
++	if err := json.Unmarshal(body, &art); err != nil {
++		fatal("artifact: %v", err)
++	}
++
++	return common.FromHex(art.Bytecode.Object), common.FromHex(art.Deployed.Object)
++}
++
++// vouchInput is hash || v || r || s (128 bytes) of key's signature over keccak256(tag).
++func vouchInput(tag string, key *ecdsa.PrivateKey) []byte {
++	hash := crypto.Keccak256([]byte(tag))
++
++	sig, err := crypto.Sign(hash, key)
++	if err != nil {
++		fatal("sign: %v", err)
++	}
++
++	in := make([]byte, 0, 128)
++	in = append(in, hash...)
++	in = append(in, common.LeftPadBytes([]byte{sig[64] + 27}, 32)...)
++	in = append(in, sig[:64]...)
++
++	return in
++}
++
++// runCall is the calldata of VouchFixture.run(variant, 0x01, input).
++func runCall(variant byte, input []byte) []byte {
++	data := append([]byte{}, runSelector...)
++	data = append(data, common.LeftPadBytes([]byte{variant}, 32)...)
++	data = append(data, common.LeftPadBytes(ecRecoverAddr.Bytes(), 32)...)
++	data = append(data, common.LeftPadBytes([]byte{0x60}, 32)...)
++	data = append(data, common.LeftPadBytes(big.NewInt(int64(len(input))).Bytes(), 32)...)
++
++	return append(data, input...)
++}
++
++type measured struct {
++	Frame    int    `json:"frame"`
++	Variant  uint64 `json:"variant"`
++	VouchOK  bool   `json:"vouchOk"`
++	VouchGas uint64 `json:"vouchGas"`
++	First    string `json:"firstEcRecover"`
++	Gas1     uint64 `json:"gas1"`
++	Second   string `json:"secondEcRecover"`
++	Gas2     uint64 `json:"gas2"`
++}
++
++// readMeasured decodes the Measured events of every frame receipt of a stored receipt.
++func readMeasured(path string, account common.Address) []measured {
++	body, err := os.ReadFile(path)
++	if err != nil {
++		return nil
++	}
++
++	var rc struct {
++		Frames []struct {
++			Logs []struct {
++				Address string   `json:"address"`
++				Topics  []string `json:"topics"`
++				Data    string   `json:"data"`
++			} `json:"logs"`
++		} `json:"frameReceipts"`
++	}
++
++	_ = json.Unmarshal(body, &rc)
++
++	word := func(d []byte, i int) []byte { return d[32*i : 32*i+32] }
++	num := func(b []byte) uint64 { return new(big.Int).SetBytes(b).Uint64() }
++	show := func(length, out []byte) string {
++		l := new(big.Int).SetBytes(length)
++		switch {
++		case l.BitLen() == 256:
++			return "halt"
++		case l.Sign() == 0:
++			return "empty"
++		case common.BytesToAddress(out) == account:
++			return "account"
++		}
++
++		return hexutil.Encode(out)
++	}
++
++	var rows []measured
++
++	for i, fr := range rc.Frames {
++		for _, l := range fr.Logs {
++			d := common.FromHex(l.Data)
++			if len(l.Topics) == 0 || common.HexToHash(l.Topics[0]) != measuredTopic || len(d) < 9*32 || common.HexToAddress(l.Address) != account {
++				continue
++			}
++
++			rows = append(rows, measured{
++				Frame: i, Variant: num(word(d, 0)), VouchOK: num(word(d, 1)) == 1, VouchGas: num(word(d, 2)),
++				First: show(word(d, 3), word(d, 4)), Gas1: num(word(d, 5)),
++				Second: show(word(d, 6), word(d, 7)), Gas2: num(word(d, 8)),
++			})
++		}
++	}
++
++	return rows
++}
++
++// migrate turns the fresh EOA of key into a rejected account 0xef0101 || template with the
++// EIP-7851 migrator, as src/vouch.ts does: a type 4 transaction of the account itself.
++func (r *runner) migrate(key *ecdsa.PrivateKey, migrator, template common.Address) {
++	addr := crypto.PubkeyToAddress(key.PublicKey)
++	nonce := nonceOf(addr)
++
++	auth, err := types.SignSetCode(key, types.SetCodeAuthorization{
++		ChainID: *uint256.MustFromBig(r.chainID), Address: migrator, Nonce: nonce + 1,
++	})
++	if err != nil {
++		fatal("authorization: %v", err)
++	}
++
++	to := addr
++	tx := types.MustSignNewTx(key, types.LatestSignerForChainID(r.chainID), &types.SetCodeTx{
++		ChainID: uint256.MustFromBig(r.chainID), Nonce: nonce, GasTipCap: uint256.MustFromBig(r.tipCap), GasFeeCap: uint256.MustFromBig(r.feeCap),
++		Gas: 1_000_000, To: to, Data: common.LeftPadBytes(template.Bytes(), 32), AuthList: []types.SetCodeAuthorization{auth},
++	})
++
++	raw, err := tx.MarshalBinary()
++	if err != nil {
++		fatal("encode: %v", err)
++	}
++
++	row := &txRow{Case: "account", Label: "eip7851-migration", Type: "0x4", Sender: addr.Hex(), Hash: tx.Hash().Hex(), Link: explorer + "/tx/" + tx.Hash().Hex()}
++	r.rep.Txs = append(r.rep.Txs, row)
++
++	_, answer, err := call("eth_sendRawTransaction", hexutil.Encode(raw))
++	row.SendAnswer = strings.TrimSpace(string(answer))
++
++	if err != nil && !strings.Contains(err.Error(), "known") {
++		fatal("migration: %v", err)
++	}
++
++	receipt := waitReceipt(tx.Hash(), hexutil.Encode(raw), 5*time.Minute)
++	if receipt == nil {
++		fatal("migration: no receipt for %s", row.Hash)
++	}
++
++	r.save("receipts/"+row.Hash+".json", append(receipt, '\n'))
++
++	var decoded struct {
++		Status  string `json:"status"`
++		GasUsed string `json:"gasUsed"`
++		Block   string `json:"blockNumber"`
++	}
++
++	_ = json.Unmarshal(receipt, &decoded)
++	row.Included = true
++	row.TopStatus = decoded.Status
++	row.GasUsed, _ = strconv.ParseUint(strings.TrimPrefix(decoded.GasUsed, "0x"), 16, 64)
++	row.Block, _ = strconv.ParseUint(strings.TrimPrefix(decoded.Block, "0x"), 16, 64)
++	logf("%-12s %-22s gas %9d  %s", row.Case, row.Label, row.GasUsed, row.Hash)
++	r.flush()
++}
++
++// vouchFrameTx sends a frame transaction of the funder EOA: secp256k1 proof, self_verify of
++// the default code, then one SENDER frame per call to the account.
++func (r *runner) vouchFrameTx(caseName string, account common.Address, calls [][]byte, batch bool) *txRow {
++	frames := []*txtypes.Frame{
++		txtypes.Secp256k1ProofFrame(r.funder),
++		txtypes.SelfVerifyFrame(txtypes.DefaultCodeVerifyLimits(true)),
++	}
++	kinds := []string{"proof-k1", "self_verify"}
++
++	for i, data := range calls {
++		f := txtypes.UserOpFrame(&account, nil, data, txtypes.FrameLimits{Execution: envUint("VOUCH_FRAME_GAS", 120_000)})
++		if batch && i < len(calls)-1 {
++			f.WithAtomicBatch()
++		}
++
++		frames = append(frames, f)
++		kinds = append(kinds, "sender-"+strconv.Itoa(i+1))
++	}
++
++	tx := txtypes.NewFrameTx(uint256.MustFromBig(r.chainID), r.funder, r.nonce, r.fees(), frames)
++	if err := tx.DeriveMaxFee(); err != nil {
++		fatal("max fee: %v", err)
++	}
++
++	if err := tx.SignProof(0, r.funderKey); err != nil {
++		fatal("sign: %v", err)
++	}
++
++	if err := tx.ValidatePayload(); err != nil {
++		fatal("payload: %v", err)
++	}
++
++	if err := tx.VerifyProofs(); err != nil {
++		fatal("proofs: %v", err)
++	}
++
++	row := r.sendFrameTx(caseName, "frame-tx", tx, kinds, 5*time.Minute)
++	if row.Included {
++		r.nonce++
++	}
++
++	return row
++}
++
++func cmdRun6() {
++	r := newRunner("-vouch-frames")
++
++	fixtureInit, fixtureRuntime := fixtureArtifact()
++	logf("run %s  funder %s  fixture %d bytes", r.rep.RunID, r.funder.Hex(), len(fixtureRuntime))
++
++	// The code costs 1,530 state gas per byte (EIP-8037): about 5.1M for this fixture.
++	template, _ := r.create("setup", "deploy-vouch-fixture", fixtureInit, new(big.Int), envUint("FIXTURE_GAS", 7_000_000))
++	migrator, _ := r.create("setup", "deploy-migrator", migratorInit, new(big.Int), 300_000)
++	r.check(bytes.Equal(codeOf(template), fixtureRuntime), "fixture %s has the runtime code of vouch/out (%d bytes)", template.Hex(), len(fixtureRuntime))
++
++	key, err := crypto.GenerateKey()
++	if err != nil {
++		fatal("key: %v", err)
++	}
++
++	if err := os.MkdirAll(r.secrets, 0o700); err != nil {
++		fatal("mkdir: %v", err)
++	}
++
++	if err := os.WriteFile(filepath.Join(r.secrets, "vouch-account.key"), []byte(hex.EncodeToString(crypto.FromECDSA(key))+"\n"), 0o600); err != nil {
++		fatal("write key: %v", err)
++	}
++
++	account := crypto.PubkeyToAddress(key.PublicKey)
++	r.rep.Outputs["vouch-account"] = account.Hex()
++	r.rep.Outputs["vouch-fixture"] = template.Hex()
++	r.rep.Outputs["migrator"] = migrator.Hex()
++
++	r.transfer("account", "fund-account", account, new(big.Int).SetUint64(envUint("ACCOUNT_WEI", 1_000_000_000_000_000)))
++	r.migrate(key, migrator, template)
++
++	want := append([]byte{0xef, 0x01, 0x01}, template.Bytes()...)
++	for i := 0; i < 20 && !bytes.Equal(codeOf(account), want); i++ {
++		time.Sleep(3 * time.Second)
++	}
++
++	r.check(bytes.Equal(codeOf(account), want), "account %s code is 0xef0101 || fixture", account.Hex())
++
++	if !bytes.Equal(codeOf(account), want) {
++		r.flush()
++		fatal("migration did not take effect")
++	}
++
++	results := map[string][]measured{}
++	expect := func(name string, row *txRow, frames int) []measured {
++		r.check(row.framesOK(), "%s: frame transaction included with all frame statuses 1", name)
++
++		m := readMeasured(filepath.Join(r.dir, "receipts", row.Hash+".json"), account)
++		results[name] = m
++
++		for _, x := range m {
++			r.info("%s: frame %d variant %d vouch ok %v gas %d, ecRecover %s (%d gas), again %s (%d gas)", name, x.Frame, x.Variant, x.VouchOK, x.VouchGas, x.First, x.Gas1, x.Second, x.Gas2)
++		}
++
++		r.check(len(m) == frames, "%s: %d Measured events in the frame receipts (want %d)", name, len(m), frames)
++
++		return m
++	}
++
++	// Case 1: vouch in SENDER frame 1, ask again in SENDER frame 2.
++	in := vouchInput("c-022 "+r.rep.RunID+" cross-frame", key)
++	m := expect("cross-frame", r.vouchFrameTx("cross-frame", account, [][]byte{runCall(variantTstore, in), runCall(variantNone, in)}, false), 2)
++
++	if len(m) == 2 {
++		r.check(m[0].First == "account" && m[0].Second == "account", "cross-frame: frame 2 (TSTORE) sees the vouch in its own frame: %s, %s", m[0].First, m[0].Second)
++		r.info("cross-frame: frame 3 (no vouch step) ecRecover returns %s, %s; EIP-8141 (transient storage discarded between frames) expects empty", m[1].First, m[1].Second)
++	}
++
++	// Case 2: the same two frames in one atomic batch.
++	in = vouchInput("c-022 "+r.rep.RunID+" batch", key)
++	m = expect("cross-frame-batch", r.vouchFrameTx("cross-frame-batch", account, [][]byte{runCall(variantTstore, in), runCall(variantNone, in)}, true), 2)
++
++	if len(m) == 2 {
++		r.info("cross-frame-batch: frame 3 ecRecover returns %s, %s after the vouch of frame 2 in the same atomic batch", m[1].First, m[1].Second)
++	}
++
++	// Case 3: control, no vouch at all, in a SENDER frame.
++	in = vouchInput("c-022 "+r.rep.RunID+" none", key)
++	m = expect("no-vouch", r.vouchFrameTx("no-vouch", account, [][]byte{runCall(variantNone, in)}, false), 1)
++
++	if len(m) == 1 {
++		r.check(m[0].First == "empty" && m[0].Second == "empty", "no-vouch: ecRecover of the rejected account without a vouch is empty, empty")
++	}
++
++	body, _ := json.MarshalIndent(results, "", "  ")
++	r.save("measured.json", append(body, '\n'))
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..1bd340f
+index 0000000..b9967d7
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1020 @@
+@@ -0,0 +1,1022 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -2151,8 +2513,10 @@ index 0000000..1bd340f
 +		cmdRun4()
 +	case len(os.Args) == 2 && os.Args[1] == "run5":
 +		cmdRun5()
++	case len(os.Args) == 2 && os.Args[1] == "run6":
++		cmdRun6()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex

@@ -44,6 +44,8 @@ npm ci
 
 `vouch/` holds one account fixture that vouches for an `ecRecover` input both ways: the transient storage slot that EIP-8151 specifies today, and the `VOUCH` precompile proposed in ethereum/EIPs PR 12949. hegota-devnet-0 implements the first only, so the TSTORE variants were measured there (run `runs/20261217T104730Z-vouch/`) and the VOUCH variants in a local EVM against a model. Table, commands and limits: [vouch/README.md](vouch/README.md).
 
+`./run.sh vouch-frames` checks the TSTORE rule across the frames of an EIP-8141 frame transaction: a vouch written in one `SENDER` frame is gone in the next frame, also inside one atomic batch, so `ecRecover` returns empty there (devnet, run `runs/20261217T113317Z-vouch-frames`, txs `0x53390c34086f84795e8bfd1f3d2c9a9f574f0e32c01ee00c1ae7f2135b2c792e` and `0xb5d7c794c039758779a7a7e86d84b7a241ebfb98877b501e6d6ac919a8a7fc98`). Section 12 of [research/pqsab-devnet.md](research/pqsab-devnet.md) has the numbers.
+
 ## Result on hegota-devnet-0 (run 20261214T190033Z, chain 705632405)
 
 All checks passed for 3 stealth addresses. Full table with links: [runs/20261214T190033Z/report.md](runs/20261214T190033Z/report.md).
