@@ -3566,12 +3566,1210 @@ index 0000000..0def45f
 +		}
 +	}
 +}
+diff --git a/cmd/pqsab/c108.go b/cmd/pqsab/c108.go
+new file mode 100644
+index 0000000..7da4318
+--- /dev/null
++++ b/cmd/pqsab/c108.go
+@@ -0,0 +1,642 @@
++package main
++
++// Offline tooling items of research/next-devnet-plan.md (C-108). Both commands only read:
++// no key is loaded, nothing is signed, no transaction is sent.
++//
++//	pqsab receipts <run-dir>  T3: fetch the receipt of every stored frame transaction of a run
++//	                          once per execution client through the eRPC balancer
++//	                          (X-ERPC-Use-Upstream: *-<client>-1*, X-ERPC-Skip-Cache-Read: true),
++//	                          store each answer under <run-dir>/receipts-per-client/ and compare
++//	                          tx gasUsed and the normalised frame gas across clients (case R1).
++//	pqsab preflight           T5 / R0: chain id, explorer setting, head age and per-client head
++//	                          spread, the factory code (A7: must contain CALLVALUE CREATE2, 34 f5),
++//	                          and funder nonce latest = pending for FUNDER_ADDRESS (a public
++//	                          address; the key file is not read).
++//
++// sendFrameTx also uses fetchUsableReceipt when every answer of the default upstream is the
++// besu form (no frame receipts), so frame numbers come from a client that has them.
++
++import (
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"os"
++	"path/filepath"
++	"sort"
++	"strconv"
++	"strings"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// receiptClients is the client order of the per-client fetch: clients that return frame
++// receipts first, besu (form none on hegota-devnet-0) last.
++var receiptClients = []string{"geth", "nethermind", "reth", "ethrex", "erigon", "nimbusel", "besu"}
++
++// upstreamRetryDelay is the pause between attempts of one per-client request.
++var upstreamRetryDelay = 2 * time.Second
++
++// callUpstream does one JSON-RPC request pinned to one client behind the eRPC balancer and
++// returns the result, the raw body and the upstream the balancer names (credentials after
++// '#' dropped). Without a balancer the headers are ignored and the default upstream answers.
++func callUpstream(client, method string, params ...any) (result json.RawMessage, raw []byte, upstream string, err error) {
++	if params == nil {
++		params = []any{}
++	}
++
++	body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
++
++	for attempt := 0; attempt < 3; attempt++ {
++		if attempt > 0 {
++			time.Sleep(upstreamRetryDelay)
++		}
++
++		req, rerr := http.NewRequest(http.MethodPost, rpcURL, bytes.NewReader(body))
++		if rerr != nil {
++			return nil, nil, "", rerr
++		}
++
++		req.Header.Set("Content-Type", "application/json")
++
++		if client != "" {
++			req.Header.Set("X-ERPC-Use-Upstream", "*-"+client+"-1*")
++			req.Header.Set("X-ERPC-Skip-Cache-Read", "true")
++		}
++
++		resp, herr := httpClient.Do(req)
++		if herr != nil {
++			err = herr
++
++			continue
++		}
++
++		raw, err = io.ReadAll(resp.Body)
++		resp.Body.Close()
++
++		upstream, _, _ = strings.Cut(resp.Header.Get("X-Erpc-Upstream"), "#")
++
++		if err != nil {
++			continue
++		}
++
++		var decoded struct {
++			Result json.RawMessage `json:"result"`
++			Error  *rpcError       `json:"error"`
++		}
++
++		if jerr := json.Unmarshal(raw, &decoded); jerr != nil {
++			err = fmt.Errorf("bad rpc response (http %d): %.200s", resp.StatusCode, raw)
++
++			continue
++		}
++
++		if decoded.Error != nil {
++			return nil, raw, upstream, decoded.Error
++		}
++
++		return decoded.Result, raw, upstream, nil
++	}
++
++	return nil, raw, upstream, err
++}
++
++// frameGas is one frame of a receipt after the normalisation rule (txtypes decoder).
++type frameGas struct {
++	Status    uint64 `json:"status"`
++	Execution uint64 `json:"execution"`
++	State     uint64 `json:"state"`
++}
++
++// clientAnswer is one client's receipt of one transaction.
++type clientAnswer struct {
++	Client         string     `json:"client"`
++	Upstream       string     `json:"upstream,omitempty"`
++	Error          string     `json:"error,omitempty"`
++	Form           string     `json:"form,omitempty"`
++	StatusMismatch bool       `json:"topLevelStatus0x0AllFrames1,omitempty"`
++	TopStatus      string     `json:"topLevelStatus,omitempty"`
++	GasUsed        uint64     `json:"gasUsed,omitempty"`
++	Frames         []frameGas `json:"frames,omitempty"`
++
++	raw json.RawMessage
++}
++
++// decodeAnswer fills form, status, tx gasUsed and the normalised frames from a receipt.
++func decodeAnswer(a *clientAnswer, result json.RawMessage) {
++	a.raw = result
++
++	if len(result) == 0 || string(result) == "null" {
++		a.Error = "no receipt"
++
++		return
++	}
++
++	info := receiptForm(result)
++	a.Form, a.StatusMismatch = info.Form, info.StatusMismatch
++
++	var top struct {
++		Status  *string `json:"status"`
++		GasUsed string  `json:"gasUsed"`
++	}
++
++	_ = json.Unmarshal(result, &top)
++
++	if top.Status != nil {
++		a.TopStatus = *top.Status
++	}
++
++	a.GasUsed, _ = strconv.ParseUint(strings.TrimPrefix(top.GasUsed, "0x"), 16, 64)
++
++	if info.Form == "none" {
++		return
++	}
++
++	var decoded txtypes.Receipt
++	if err := json.Unmarshal(result, &decoded); err != nil {
++		a.Error = "decode: " + err.Error()
++
++		return
++	}
++
++	if extra := decoded.FrameExtra(); extra != nil {
++		for _, f := range extra.Frames {
++			a.Frames = append(a.Frames, frameGas{Status: f.Status, Execution: f.ExecutionGas, State: f.StateGas})
++		}
++	}
++}
++
++// fetchPerClient asks every client in clients once for the receipt of hash.
++func fetchPerClient(hash string, clients []string) []*clientAnswer {
++	answers := make([]*clientAnswer, 0, len(clients))
++
++	for _, c := range clients {
++		a := &clientAnswer{Client: c}
++		result, _, upstream, err := callUpstream(c, "eth_getTransactionReceipt", hash)
++		a.Upstream = upstream
++
++		if err != nil {
++			a.Error = err.Error()
++		} else {
++			decodeAnswer(a, result)
++		}
++
++		answers = append(answers, a)
++	}
++
++	return answers
++}
++
++// usableAnswer is the first answer with frame receipts, or nil.
++func usableAnswer(answers []*clientAnswer) *clientAnswer {
++	for _, a := range answers {
++		if a.Error == "" && a.Form != "" && a.Form != "none" && len(a.Frames) > 0 {
++			return a
++		}
++	}
++
++	return nil
++}
++
++// compareAnswers applies the R1 expectation: tx gasUsed equal in every answer, normalised
++// frame gas and frame status equal in every answer that has frame receipts. It returns the
++// differences; an empty list means the clients agree.
++func compareAnswers(answers []*clientAnswer) []string {
++	var diffs []string
++
++	var ref, refFrames *clientAnswer
++
++	for _, a := range answers {
++		if a.Error != "" {
++			continue
++		}
++
++		if ref == nil {
++			ref = a
++		} else if a.GasUsed != ref.GasUsed {
++			diffs = append(diffs, fmt.Sprintf("tx gasUsed: %s %d, %s %d", ref.Client, ref.GasUsed, a.Client, a.GasUsed))
++		}
++
++		if a.Form == "none" || len(a.Frames) == 0 {
++			continue
++		}
++
++		if refFrames == nil {
++			refFrames = a
++
++			continue
++		}
++
++		if len(a.Frames) != len(refFrames.Frames) {
++			diffs = append(diffs, fmt.Sprintf("frame count: %s %d, %s %d", refFrames.Client, len(refFrames.Frames), a.Client, len(a.Frames)))
++
++			continue
++		}
++
++		for i := range a.Frames {
++			if a.Frames[i] != refFrames.Frames[i] {
++				diffs = append(diffs, fmt.Sprintf("frame %d: %s %+v, %s %+v", i, refFrames.Client, refFrames.Frames[i], a.Client, a.Frames[i]))
++			}
++		}
++	}
++
++	if ref == nil {
++		diffs = append(diffs, "no client answered")
++	} else if refFrames == nil {
++		diffs = append(diffs, "no answer with frame receipts")
++	}
++
++	return diffs
++}
++
++// fetchUsableReceipt is the send path fallback: when the default upstream keeps answering
++// without frame receipts, ask the clients that have them, in receiptClients order.
++func fetchUsableReceipt(hash string) (json.RawMessage, string) {
++	for _, c := range receiptClients {
++		if c == "besu" {
++			continue
++		}
++
++		a := fetchPerClient(hash, []string{c})[0]
++		if usableAnswer([]*clientAnswer{a}) != nil {
++			return a.raw, c
++		}
++	}
++
++	return nil, ""
++}
++
++// perClientTx is one transaction of the per-client summary.
++type perClientTx struct {
++	Hash        string          `json:"hash"`
++	StoredForm  string          `json:"storedForm"`
++	UsableFrom  string          `json:"usableFrom,omitempty"`
++	Agree       bool            `json:"agree"`
++	Differences []string        `json:"differences,omitempty"`
++	Answers     []*clientAnswer `json:"answers"`
++}
++
++type perClientSummary struct {
++	Kind     string         `json:"kind"`
++	ReadOnly bool           `json:"readOnly"`
++	RunDir   string         `json:"runDir"`
++	RPC      string         `json:"rpc"`
++	Fetched  string         `json:"fetchedUTC"`
++	Clients  []string       `json:"clients"`
++	Txs      []*perClientTx `json:"txs"`
++	Agree    int            `json:"agree"`
++	Differ   int            `json:"differ"`
++}
++
++// storedFrameReceipts lists the stored frame transaction receipts of a run folder:
++// <run-dir>/receipts/<hash>.json with type 0x6, sorted by file name.
++func storedFrameReceipts(runDir string) (map[string]json.RawMessage, []string, error) {
++	paths, err := filepath.Glob(filepath.Join(runDir, "receipts", "0x*.json"))
++	if err != nil {
++		return nil, nil, err
++	}
++
++	sort.Strings(paths)
++
++	byHash := map[string]json.RawMessage{}
++	order := []string{}
++
++	for _, p := range paths {
++		name := strings.TrimSuffix(filepath.Base(p), ".json")
++		if len(name) != 66 {
++			continue
++		}
++
++		body, err := os.ReadFile(p)
++		if err != nil {
++			return nil, nil, err
++		}
++
++		var head struct {
++			Type string `json:"type"`
++		}
++
++		if json.Unmarshal(body, &head) != nil || head.Type != "0x6" {
++			continue
++		}
++
++		byHash[name] = body
++		order = append(order, name)
++	}
++
++	return byHash, order, nil
++}
++
++// refetchRun fetches every stored frame transaction of runDir once per client and writes
++// outDir/<hash>.<client>.json (envelope with the upstream header and the answer) plus
++// outDir/summary.json and outDir/summary.md.
++func refetchRun(runDir, outDir string, clients []string) (*perClientSummary, error) {
++	stored, order, err := storedFrameReceipts(runDir)
++	if err != nil {
++		return nil, err
++	}
++
++	if len(order) == 0 {
++		return nil, fmt.Errorf("%s: no stored frame transaction receipts", runDir)
++	}
++
++	if err := os.MkdirAll(outDir, 0o755); err != nil {
++		return nil, err
++	}
++
++	sum := &perClientSummary{
++		Kind: "receipts-per-client", ReadOnly: true, RunDir: filepath.Base(runDir), RPC: rpcURL,
++		Fetched: time.Now().UTC().Format(time.RFC3339), Clients: clients,
++	}
++
++	for _, hash := range order {
++		answers := fetchPerClient(hash, clients)
++		tx := &perClientTx{Hash: hash, StoredForm: receiptForm(stored[hash]).Form, Answers: answers}
++
++		if u := usableAnswer(answers); u != nil {
++			tx.UsableFrom = u.Client
++		}
++
++		tx.Differences = compareAnswers(answers)
++		tx.Agree = len(tx.Differences) == 0
++
++		if tx.Agree {
++			sum.Agree++
++		} else {
++			sum.Differ++
++		}
++
++		for _, a := range answers {
++			envelope, _ := json.MarshalIndent(map[string]any{
++				"fetched":         sum.Fetched + ", eth_getTransactionReceipt via " + rpcURL + " with headers X-ERPC-Use-Upstream: *-" + a.Client + "-1* and X-ERPC-Skip-Cache-Read: true",
++				"x-erpc-upstream": a.Upstream,
++				"error":           a.Error,
++				"result":          a.raw,
++			}, "", " ")
++
++			if err := os.WriteFile(filepath.Join(outDir, hash+"."+a.Client+".json"), append(envelope, '\n'), 0o644); err != nil {
++				return nil, err
++			}
++		}
++
++		sum.Txs = append(sum.Txs, tx)
++	}
++
++	body, _ := json.MarshalIndent(sum, "", "  ")
++	if err := os.WriteFile(filepath.Join(outDir, "summary.json"), append(body, '\n'), 0o644); err != nil {
++		return nil, err
++	}
++
++	return sum, os.WriteFile(filepath.Join(outDir, "summary.md"), []byte(perClientMarkdown(sum)), 0o644)
++}
++
++func perClientMarkdown(sum *perClientSummary) string {
++	var b strings.Builder
++
++	fmt.Fprintf(&b, "# Receipts per client: %s\n\n", sum.RunDir)
++	fmt.Fprintf(&b, "Read only (no key, no transaction). %s, fetched %s UTC. %d transactions agree, %d differ.\n\n", sum.RPC, sum.Fetched, sum.Agree, sum.Differ)
++	fmt.Fprintf(&b, "| tx | stored form | %s | frames from | agree |\n|---|---|%s---|---|\n", strings.Join(sum.Clients, " | "), strings.Repeat("---|", len(sum.Clients)))
++
++	for _, tx := range sum.Txs {
++		cells := make([]string, 0, len(tx.Answers))
++
++		for _, a := range tx.Answers {
++			switch {
++			case a.Error != "":
++				cells = append(cells, "error")
++			case a.StatusMismatch:
++				cells = append(cells, a.Form+" (0x0)")
++			default:
++				cells = append(cells, a.Form)
++			}
++		}
++
++		agree := "yes"
++		if !tx.Agree {
++			agree = "NO: " + strings.Join(tx.Differences, "; ")
++		}
++
++		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n", tx.Hash[:10], tx.StoredForm, strings.Join(cells, " | "), tx.UsableFrom, agree)
++	}
++
++	return b.String()
++}
++
++func cmdReceipts(runDir string) {
++	if err := chainGuard(quantity(mustCall("eth_chainId")).Uint64(), wantID); err != nil {
++		fatal("%v", err)
++	}
++
++	sum, err := refetchRun(runDir, filepath.Join(runDir, "receipts-per-client"), receiptClients)
++	if err != nil {
++		fatal("receipts: %v", err)
++	}
++
++	fmt.Print(perClientMarkdown(sum))
++
++	if sum.Differ > 0 {
++		os.Exit(1)
++	}
++}
++
++// ---- preflight (T5, case R0 of the plan)
++
++const defaultRPC = "https://rpc.hegota-devnet-0.ethpandaops.io"
++const defaultExplorer = "https://dora.hegota-devnet-0.ethpandaops.io"
++
++// chainGuard refuses chain id 1 and any chain id other than the expected one.
++func chainGuard(got, want uint64) error {
++	if got == 1 || want == 1 {
++		return fmt.Errorf("refusing mainnet (RPC chain id %d, expected %d)", got, want)
++	}
++
++	if got != want {
++		return fmt.Errorf("RPC chain id %d is not the expected test chain %d", got, want)
++	}
++
++	return nil
++}
++
++// factoryCodeOK is the A7 check: the factory has code and the code contains CALLVALUE
++// directly before CREATE2 (34 f5), so a factory call with value funds the new account.
++func factoryCodeOK(code []byte) bool {
++	return len(code) > 0 && bytes.Contains(code, []byte{0x34, 0xf5})
++}
++
++type preflightCheck struct {
++	Name   string `json:"name"`
++	OK     bool   `json:"ok"`
++	Detail string `json:"detail"`
++}
++
++type preflightReport struct {
++	Kind     string            `json:"kind"`
++	ReadOnly bool              `json:"readOnly"`
++	RPC      string            `json:"rpc"`
++	Explorer string            `json:"explorer"`
++	Checked  string            `json:"checkedUTC"`
++	Heads    map[string]uint64 `json:"headsPerClient,omitempty"`
++	Checks   []preflightCheck  `json:"checks"`
++	OK       bool              `json:"ok"`
++}
++
++func (p *preflightReport) add(name string, ok bool, format string, args ...any) {
++	p.Checks = append(p.Checks, preflightCheck{Name: name, OK: ok, Detail: fmt.Sprintf(format, args...)})
++}
++
++func rpcQuantity(raw json.RawMessage) (uint64, error) {
++	var s string
++	if err := json.Unmarshal(raw, &s); err != nil {
++		return 0, err
++	}
++
++	return strconv.ParseUint(strings.TrimPrefix(s, "0x"), 16, 64)
++}
++
++// preflight runs the R0 checks against rpcURL. funder may be empty (check skipped).
++// maxHeadAge and maxSpread bound the head age and the head spread across clients.
++func preflight(now time.Time, funder string, maxHeadAge time.Duration, maxSpread uint64) *preflightReport {
++	p := &preflightReport{Kind: "preflight", ReadOnly: true, RPC: rpcURL, Explorer: explorer, Checked: now.UTC().Format(time.RFC3339)}
++
++	// Chain id.
++	if result, _, err := call("eth_chainId"); err != nil {
++		p.add("chain id", false, "eth_chainId: %v", err)
++	} else if id, err := rpcQuantity(result); err != nil {
++		p.add("chain id", false, "eth_chainId: %v", err)
++	} else if err := chainGuard(id, wantID); err != nil {
++		p.add("chain id", false, "%v", err)
++	} else {
++		p.add("chain id", true, "%d", id)
++	}
++
++	// Explorer setting (T4): a new RPC with the devnet-0 explorer gives wrong links.
++	if rpcURL != defaultRPC && explorer == defaultExplorer {
++		p.add("explorer", false, "RPC_URL is %s but EXPLORER is still the hegota-devnet-0 explorer; set EXPLORER", rpcURL)
++	} else {
++		p.add("explorer", true, "%s", explorer)
++	}
++
++	// Head age.
++	var head struct {
++		Number    string `json:"number"`
++		Timestamp string `json:"timestamp"`
++	}
++
++	if result, _, err := call("eth_getBlockByNumber", "latest", false); err != nil || json.Unmarshal(result, &head) != nil {
++		p.add("head", false, "eth_getBlockByNumber latest: %v", err)
++	} else {
++		number, _ := strconv.ParseUint(strings.TrimPrefix(head.Number, "0x"), 16, 64)
++		ts, _ := strconv.ParseUint(strings.TrimPrefix(head.Timestamp, "0x"), 16, 64)
++		age := now.Sub(time.Unix(int64(ts), 0)).Round(time.Second)
++		p.add("head", age <= maxHeadAge, "block %d, %s old (limit %s)", number, age, maxHeadAge)
++	}
++
++	// Head per client behind the balancer (A6): spread of the answering clients.
++	p.Heads = map[string]uint64{}
++
++	var lo, hi uint64
++
++	missing := []string{}
++
++	for _, c := range receiptClients {
++		result, _, _, err := callUpstream(c, "eth_blockNumber")
++		if err != nil {
++			missing = append(missing, c)
++
++			continue
++		}
++
++		n, err := rpcQuantity(result)
++		if err != nil {
++			missing = append(missing, c)
++
++			continue
++		}
++
++		p.Heads[c] = n
++
++		if lo == 0 || n < lo {
++			lo = n
++		}
++
++		if n > hi {
++			hi = n
++		}
++	}
++
++	if len(p.Heads) == 0 {
++		p.add("heads per client", false, "no client answered eth_blockNumber")
++	} else {
++		detail := fmt.Sprintf("%d clients answered, heads %d to %d (spread %d, limit %d)", len(p.Heads), lo, hi, hi-lo, maxSpread)
++		if len(missing) > 0 {
++			detail += "; no answer: " + strings.Join(missing, ", ")
++		}
++
++		p.add("heads per client", hi-lo <= maxSpread, "%s", detail)
++	}
++
++	// Factory code (A7).
++	var codeHex string
++	if result, _, err := call("eth_getCode", factory.Hex(), "latest"); err != nil || json.Unmarshal(result, &codeHex) != nil {
++		p.add("factory code", false, "eth_getCode %s: %v", factory.Hex(), err)
++	} else {
++		code := common.FromHex(codeHex)
++		p.add("factory code", factoryCodeOK(code), "%s: %d bytes, CALLVALUE CREATE2 (34 f5) present: %v", factory.Hex(), len(code), bytes.Contains(code, []byte{0x34, 0xf5}))
++	}
++
++	// Funder nonce latest = pending (public address only, the key is not read).
++	if funder == "" {
++		p.add("funder nonce", true, "skipped: FUNDER_ADDRESS not set")
++	} else if !common.IsHexAddress(funder) {
++		p.add("funder nonce", false, "FUNDER_ADDRESS %q is not an address", funder)
++	} else {
++		latest, _, err1 := call("eth_getTransactionCount", funder, "latest")
++		pending, _, err2 := call("eth_getTransactionCount", funder, "pending")
++		l, e3 := rpcQuantity(latest)
++		q, e4 := rpcQuantity(pending)
++
++		switch {
++		case err1 != nil || err2 != nil || e3 != nil || e4 != nil:
++			p.add("funder nonce", false, "eth_getTransactionCount: %v %v", err1, err2)
++		default:
++			p.add("funder nonce", l == q, "%s latest %d, pending %d", funder, l, q)
++		}
++	}
++
++	p.OK = true
++
++	for _, c := range p.Checks {
++		p.OK = p.OK && c.OK
++	}
++
++	return p
++}
++
++func cmdPreflight() {
++	p := preflight(time.Now(), os.Getenv("FUNDER_ADDRESS"),
++		time.Duration(envUint("PREFLIGHT_MAX_HEAD_AGE_S", 120))*time.Second, envUint("PREFLIGHT_MAX_SPREAD", 4))
++
++	for _, c := range p.Checks {
++		state := "PASS"
++		if !c.OK {
++			state = "FAIL"
++		}
++
++		fmt.Printf("%s  %-16s %s\n", state, c.Name, c.Detail)
++	}
++
++	if dir := os.Getenv("RUN_DIR"); dir != "" {
++		body, _ := json.MarshalIndent(p, "", "  ")
++		if err := os.MkdirAll(dir, 0o755); err == nil {
++			_ = os.WriteFile(filepath.Join(dir, "preflight.json"), append(body, '\n'), 0o644)
++		}
++	}
++
++	if !p.OK {
++		os.Exit(1)
++	}
++}
+diff --git a/cmd/pqsab/c108_test.go b/cmd/pqsab/c108_test.go
+new file mode 100644
+index 0000000..2a88627
+--- /dev/null
++++ b/cmd/pqsab/c108_test.go
+@@ -0,0 +1,544 @@
++package main
++
++// Offline tests of the C-108 tooling: a local HTTP server stands in for the eRPC balancer
++// and answers from the stored runs (and, with PQSAB_EVIDENCE, from the stored per-client
++// answers of C-040). No network, no key.
++
++import (
++	"encoding/json"
++	"fmt"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++)
++
++// rpcHandler answers one JSON-RPC request for the client named in X-ERPC-Use-Upstream
++// ("" without the header). It returns the result and the upstream to report.
++type rpcHandler func(client, method string, params []json.RawMessage) (result any, upstream string)
++
++func fakeRPC(t *testing.T, h rpcHandler) {
++	t.Helper()
++
++	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		var req struct {
++			ID     json.RawMessage   `json:"id"`
++			Method string            `json:"method"`
++			Params []json.RawMessage `json:"params"`
++		}
++
++		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
++			http.Error(w, err.Error(), http.StatusBadRequest)
++
++			return
++		}
++
++		client := strings.TrimSuffix(strings.TrimPrefix(r.Header.Get("X-ERPC-Use-Upstream"), "*-"), "-1*")
++		result, upstream := h(client, req.Method, req.Params)
++
++		if upstream != "" {
++			w.Header().Set("X-Erpc-Upstream", upstream+"#secret-part")
++		}
++
++		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": result})
++	}))
++
++	oldURL, oldDelay := rpcURL, upstreamRetryDelay
++	rpcURL, upstreamRetryDelay = srv.URL, 0
++
++	t.Cleanup(func() {
++		srv.Close()
++		rpcURL, upstreamRetryDelay = oldURL, oldDelay
++	})
++}
++
++// clientForm is the receipt form each hegota-devnet-0 client used (C-040).
++var clientForm = map[string]string{
++	"geth": "combined", "nethermind": "combined", "reth": "combined", "ethrex": "combined",
++	"erigon": "pair", "nimbusel": "split", "besu": "none",
++}
++
++// renderForm re-encodes a stored frame receipt in another client's form, from the frame
++// gas the raw JSON gives under the normalisation rule (expectedFrameGas, not txtypes).
++func renderForm(t *testing.T, stored json.RawMessage, form string) map[string]any {
++	t.Helper()
++
++	var rc map[string]any
++	if err := json.Unmarshal(stored, &rc); err != nil {
++		t.Fatal(err)
++	}
++
++	var frames struct {
++		FrameReceipts []map[string]json.RawMessage `json:"frameReceipts"`
++	}
++
++	_ = json.Unmarshal(stored, &frames)
++
++	allOK := true
++	out := []map[string]any{}
++
++	for _, f := range frames.FrameReceipts {
++		execution, state := expectedFrameGas(t, f)
++		status := "0x" + strings.TrimPrefix(strings.Trim(string(f["status"]), `"`), "0x")
++
++		if status != "0x1" {
++			allOK = false
++		}
++
++		g := map[string]any{"status": status, "logs": []any{}}
++
++		switch form {
++		case "combined":
++			g["gasUsed"], g["executionGasUsed"], g["stateGasUsed"] = hexq(execution+state), hexq(execution), hexq(state)
++		case "pair":
++			g["gasUsed"] = []string{hexq(execution), hexq(state)}
++		case "split":
++			g["gasUsed"], g["stateGasUsed"] = hexq(execution), hexq(state)
++		}
++
++		out = append(out, g)
++	}
++
++	delete(rc, "frames")
++	delete(rc, "frameReceipts")
++	delete(rc, "payer")
++
++	switch form {
++	case "none":
++	case "split":
++		rc["frameReceipts"] = out
++
++		if allOK {
++			rc["status"] = "0x0" // nimbus-el
++		}
++	default:
++		rc["frameReceipts"] = out
++		rc["status"] = "0x1"
++	}
++
++	return rc
++}
++
++func hexq(v uint64) string { return fmt.Sprintf("0x%x", v) }
++
++// storedRuns returns every run folder with at least one stored frame receipt that has frame receipts.
++func storedRuns(t *testing.T) map[string]map[string]json.RawMessage {
++	t.Helper()
++
++	dirs, _ := filepath.Glob(filepath.Join(runsDir(), "*"))
++	runs := map[string]map[string]json.RawMessage{}
++
++	for _, d := range dirs {
++		stored, _, err := storedFrameReceipts(d)
++		if err != nil {
++			t.Fatal(err)
++		}
++
++		for hash, body := range stored {
++			if receiptForm(body).Form == "none" {
++				delete(stored, hash)
++			}
++		}
++
++		if len(stored) > 0 {
++			runs[d] = stored
++		}
++	}
++
++	if len(runs) == 0 {
++		t.Skipf("no stored frame receipts under %s", runsDir())
++	}
++
++	return runs
++}
++
++// TestRefetchStoredRuns: every stored frame receipt of every run, served in the seven
++// client forms; the per-client fetch must store seven answers per tx, classify each form,
++// take frames from a client with frame receipts and find the clients in agreement.
++func TestRefetchStoredRuns(t *testing.T) {
++	runs := storedRuns(t)
++	all := map[string]json.RawMessage{}
++
++	for _, stored := range runs {
++		for h, b := range stored {
++			all[h] = b
++		}
++	}
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		var hash string
++		_ = json.Unmarshal(params[0], &hash)
++
++		if client == "" {
++			client = "besu"
++		}
++
++		if all[hash] == nil {
++			return nil, ""
++		}
++
++		return renderForm(t, all[hash], clientForm[client]), "https://rpc-" + client + "-1.example"
++	})
++
++	txs, files := 0, 0
++
++	for dir, stored := range runs {
++		out := t.TempDir()
++
++		sum, err := refetchRun(dir, out, receiptClients)
++		if err != nil {
++			t.Fatalf("%s: %v", dir, err)
++		}
++
++		for _, tx := range sum.Txs {
++			if _, ok := stored[tx.Hash]; !ok {
++				continue // stored without frame receipts (besu form): nothing to compare against
++			}
++
++			txs++
++
++			if !tx.Agree {
++				t.Errorf("%s %s: clients differ: %v", filepath.Base(dir), tx.Hash, tx.Differences)
++			}
++
++			if tx.UsableFrom != "geth" {
++				t.Errorf("%s: frames taken from %q, want geth", tx.Hash, tx.UsableFrom)
++			}
++
++			for _, a := range tx.Answers {
++				if a.Form != clientForm[a.Client] {
++					t.Errorf("%s %s: form %s, want %s", tx.Hash, a.Client, a.Form, clientForm[a.Client])
++				}
++
++				if a.Upstream != "https://rpc-"+a.Client+"-1.example" {
++					t.Errorf("%s %s: upstream %q (credentials must be dropped)", tx.Hash, a.Client, a.Upstream)
++				}
++			}
++
++			// The frames of the usable answer equal the stored receipt under the rule.
++			var fr struct {
++				FrameReceipts []map[string]json.RawMessage `json:"frameReceipts"`
++			}
++
++			_ = json.Unmarshal(stored[tx.Hash], &fr)
++
++			for i, f := range fr.FrameReceipts {
++				execution, state := expectedFrameGas(t, f)
++				if got := tx.Answers[0].Frames[i]; got.Execution != execution || got.State != state {
++					t.Errorf("%s frame %d: %+v, want execution %d state %d", tx.Hash, i, got, execution, state)
++				}
++			}
++		}
++
++		names, _ := filepath.Glob(filepath.Join(out, "0x*.json"))
++		files += len(names)
++
++		if _, err := os.Stat(filepath.Join(out, "summary.md")); err != nil {
++			t.Error(err)
++		}
++	}
++
++	t.Logf("runs %d, frame txs compared %d, per-client answers written %d", len(runs), txs, files)
++}
++
++// deployFrameTx is a stored first spend whose deploy frame carries state gas (C-040).
++const deployFrameTx = "0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a"
++
++func storedReceipt(t *testing.T, hash string) json.RawMessage {
++	t.Helper()
++
++	paths, _ := filepath.Glob(filepath.Join(runsDir(), "*", "receipts", hash+".json"))
++	if len(paths) == 0 {
++		t.Skipf("stored receipt %s not found under %s", hash, runsDir())
++	}
++
++	body, err := os.ReadFile(paths[0])
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	return body
++}
++
++// TestRefetchDisagreement: one client reports a different frame state gas and another a
++// different tx gasUsed; both must show up as differences.
++func TestRefetchDisagreement(t *testing.T) {
++	raw := storedReceipt(t, deployFrameTx)
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		rc := renderForm(t, raw, clientForm[client])
++
++		switch client {
++		case "erigon":
++			rc["frameReceipts"].([]map[string]any)[1]["gasUsed"] = []string{"0x3bce", "0x546b5"}
++		case "besu":
++			rc["gasUsed"] = "0x1"
++		}
++
++		return rc, ""
++	})
++
++	diffs := compareAnswers(fetchPerClient("0x"+strings.Repeat("ab", 32), receiptClients))
++	if len(diffs) != 2 || !strings.Contains(strings.Join(diffs, "\n"), "erigon") || !strings.Contains(strings.Join(diffs, "\n"), "besu") {
++		t.Fatalf("differences %q, want one for erigon frame gas and one for besu tx gasUsed", diffs)
++	}
++}
++
++// TestSendPathFallback: the default upstream answers in the besu form; the send path
++// fallback must return a receipt with frame receipts and name the client.
++func TestSendPathFallback(t *testing.T) {
++	raw := storedReceipt(t, deployFrameTx)
++
++	asked := []string{}
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		asked = append(asked, client)
++
++		if client == "" || client == "geth" || client == "nethermind" {
++			return renderForm(t, raw, "none"), "" // as if besu served them
++		}
++
++		return renderForm(t, raw, clientForm[client]), ""
++	})
++
++	got, client := fetchUsableReceipt("0x" + strings.Repeat("cd", 32))
++	if client != "reth" || receiptForm(got).Form != "combined" {
++		t.Fatalf("fallback gave client %q form %s, want reth combined (asked %v)", client, receiptForm(got).Form, asked)
++	}
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		return renderForm(t, raw, "none"), ""
++	})
++
++	if got, client := fetchUsableReceipt("0x" + strings.Repeat("cd", 32)); got != nil || client != "" {
++		t.Fatalf("all besu form: fallback returned %q", client)
++	}
++}
++
++// TestRefetchEvidence uses the stored per-client answers of C-040 (research/evidence/C-040
++// on branch claude/c-C-040-receipt-forms, files <hash prefix>-<client>.json). Set
++// PQSAB_EVIDENCE to that folder; skipped otherwise.
++func TestRefetchEvidence(t *testing.T) {
++	dir := os.Getenv("PQSAB_EVIDENCE")
++	if dir == "" {
++		t.Skip("PQSAB_EVIDENCE not set")
++	}
++
++	type stored struct {
++		Upstream string `json:"x-erpc-upstream"`
++		Response struct {
++			Result json.RawMessage `json:"result"`
++		} `json:"response"`
++	}
++
++	files, _ := filepath.Glob(filepath.Join(dir, "0x*-*.json"))
++	answers := map[string]stored{} // "<prefix>-<client>"
++	prefixes := map[string]bool{}
++
++	for _, f := range files {
++		var s stored
++
++		body, err := os.ReadFile(f)
++		if err != nil || json.Unmarshal(body, &s) != nil {
++			t.Fatalf("%s: %v", f, err)
++		}
++
++		name := strings.TrimSuffix(filepath.Base(f), ".json")
++		answers[name] = s
++		prefixes[strings.SplitN(name, "-", 2)[0]] = true
++	}
++
++	if len(prefixes) == 0 {
++		t.Fatalf("no evidence files in %s", dir)
++	}
++
++	fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++		var hash string
++		_ = json.Unmarshal(params[0], &hash)
++		s := answers[hash[:10]+"-"+client]
++
++		return s.Response.Result, s.Upstream
++	})
++
++	for prefix := range prefixes {
++		hash := prefix + strings.Repeat("0", 56) // only the first 10 characters select the file
++
++		got := fetchPerClient(hash, receiptClients)
++		if diffs := compareAnswers(got); len(diffs) > 0 {
++			t.Errorf("%s: clients differ on stored devnet answers: %v", prefix, diffs)
++		}
++
++		for _, a := range got {
++			if a.Form != clientForm[a.Client] {
++				t.Errorf("%s %s: form %s, want %s", prefix, a.Client, a.Form, clientForm[a.Client])
++			}
++
++			if a.Client == "nimbusel" && !a.StatusMismatch {
++				t.Errorf("%s nimbusel: top-level 0x0 with all frames 1 not flagged", prefix)
++			}
++
++			if !strings.Contains(a.Upstream, a.Client) {
++				t.Errorf("%s %s: upstream %q", prefix, a.Client, a.Upstream)
++			}
++		}
++
++		if u := usableAnswer(got); u == nil || u.Client != "geth" {
++			t.Errorf("%s: no usable answer from geth", prefix)
++		}
++	}
++
++	t.Logf("C-040 evidence: %d transactions x %d clients agree", len(prefixes), len(receiptClients))
++}
++
++// factoryWithCreate2 is a test runtime that contains CALLVALUE CREATE2 (34 f5), as the
++// devnet-0 factory code does (plan A7); it is not a copy of the deployed code.
++var factoryWithCreate2 = "0x6000356000526020600034f5600055"
++
++func TestChainGuard(t *testing.T) {
++	for _, tc := range []struct {
++		got, want uint64
++		ok        bool
++	}{
++		{705632405, 705632405, true},
++		{705632406, 705632405, false},
++		{1, 705632405, false},
++		{1, 1, false},
++	} {
++		if err := chainGuard(tc.got, tc.want); (err == nil) != tc.ok {
++			t.Errorf("chainGuard(%d, %d) = %v", tc.got, tc.want, err)
++		}
++	}
++}
++
++// TestPreflight runs the R0 checks against a fake devnet: all good, then one fault at a time.
++// The factory address checked is the one every stored run reports.
++func TestPreflight(t *testing.T) {
++	reports, _ := filepath.Glob(filepath.Join(runsDir(), "*", "report.json"))
++	seen := 0
++
++	for _, p := range reports {
++		var rep struct {
++			Factory string `json:"factory"`
++		}
++
++		body, _ := os.ReadFile(p)
++		if json.Unmarshal(body, &rep) == nil && rep.Factory != "" {
++			seen++
++
++			if !strings.EqualFold(rep.Factory, factory.Hex()) {
++				t.Errorf("%s: factory %s, tool checks %s", p, rep.Factory, factory.Hex())
++			}
++		}
++	}
++
++	t.Logf("stored runs naming the factory: %d", seen)
++
++	oldExplorer := explorer
++	explorer = "https://explorer.next-devnet.example"
++
++	defer func() { explorer = oldExplorer }()
++
++	now := time.Unix(1_800_000_000, 0)
++	funder := "0x" + strings.Repeat("11", 20)
++
++	type world struct {
++		chain   uint64
++		code    string
++		headAge int64
++		heads   map[string]uint64
++		latest  uint64
++		pending uint64
++	}
++
++	good := func() world {
++		heads := map[string]uint64{}
++		for _, c := range receiptClients {
++			heads[c] = 22400
++		}
++
++		heads["nimbusel"] = 22398
++
++		return world{chain: 705632405, code: factoryWithCreate2, headAge: 6, heads: heads, latest: 0x9b, pending: 0x9b}
++	}
++
++	run := func(w world) *preflightReport {
++		fakeRPC(t, func(client, method string, params []json.RawMessage) (any, string) {
++			switch method {
++			case "eth_chainId":
++				return hexq(w.chain), ""
++			case "eth_getBlockByNumber":
++				return map[string]string{"number": hexq(22400), "timestamp": hexq(uint64(now.Unix() - w.headAge))}, ""
++			case "eth_blockNumber":
++				if n, ok := w.heads[client]; ok {
++					return hexq(n), ""
++				}
++
++				return nil, ""
++			case "eth_getCode":
++				return w.code, ""
++			case "eth_getTransactionCount":
++				var tag string
++				_ = json.Unmarshal(params[1], &tag)
++
++				if tag == "pending" {
++					return hexq(w.pending), ""
++				}
++
++				return hexq(w.latest), ""
++			}
++
++			return nil, ""
++		})
++
++		return preflight(now, funder, 120*time.Second, 4)
++	}
++
++	failed := func(p *preflightReport) []string {
++		var names []string
++
++		for _, c := range p.Checks {
++			if !c.OK {
++				names = append(names, c.Name)
++			}
++		}
++
++		return names
++	}
++
++	if p := run(good()); !p.OK {
++		t.Fatalf("good devnet: failed %v: %+v", failed(p), p.Checks)
++	}
++
++	for _, tc := range []struct {
++		name  string
++		edit  func(*world)
++		check string
++	}{
++		{"wrong chain", func(w *world) { w.chain = 705632406 }, "chain id"},
++		{"mainnet", func(w *world) { w.chain = 1 }, "chain id"},
++		{"no factory", func(w *world) { w.code = "0x" }, "factory code"},
++		{"factory without CALLVALUE CREATE2", func(w *world) { w.code = "0x6000f5" }, "factory code"},
++		{"stale head", func(w *world) { w.headAge = 600 }, "head"},
++		{"client behind", func(w *world) { w.heads["erigon"] = 22300 }, "heads per client"},
++		{"no client answers", func(w *world) { w.heads = nil }, "heads per client"},
++		{"pending tx", func(w *world) { w.pending = w.latest + 1 }, "funder nonce"},
++	} {
++		w := good()
++		tc.edit(&w)
++
++		p := run(w)
++		if f := failed(p); p.OK || len(f) != 1 || f[0] != tc.check {
++			t.Errorf("%s: failed %v, want only %q", tc.name, f, tc.check)
++		}
++	}
++
++	// A new RPC with the devnet-0 explorer left in place.
++	explorer = defaultExplorer
++
++	if p := run(good()); p.OK || failed(p)[0] != "explorer" {
++		t.Errorf("explorer check: failed %v", failed(p))
++	}
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..ad57f1e
+index 0000000..68e517f
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1060 @@
+@@ -0,0 +1,1077 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -3937,6 +5135,9 @@ index 0000000..ad57f1e
 +	// ReceiptForm is how the serving client encoded the frame gas: combined, pair,
 +	// split, single or none (see receiptForm).
 +	ReceiptForm string `json:"receiptForm,omitempty"`
++	// ReceiptClient names the client the receipt was taken from when the default upstream
++	// answered without frame receipts (fetchUsableReceipt); empty otherwise.
++	ReceiptClient string `json:"receiptClient,omitempty"`
 +}
 +
 +type report struct {
@@ -4129,6 +5330,15 @@ index 0000000..ad57f1e
 +		}
 +	}
 +
++	// Still no frame receipts: take them from a client that has them (T3, C-108).
++	receiptClient := ""
++
++	if receiptForm(receipt).Form == "none" {
++		if alt, client := fetchUsableReceipt(hash.Hex()); alt != nil {
++			receipt, receiptClient = alt, client
++		}
++	}
++
 +	r.save("receipts/"+hash.Hex()+".json", append(receipt, '\n'))
 +
 +	var decoded txtypes.Receipt
@@ -4155,6 +5365,7 @@ index 0000000..ad57f1e
 +
 +	form := receiptForm(receipt)
 +	row.ReceiptForm = form.Form
++	row.ReceiptClient = receiptClient
 +
 +	if form.StatusMismatch {
 +		row.Note = "top-level status " + row.TopStatus + " although every frame status is 1 (nimbus-el form); frame statuses used"
@@ -4628,8 +5839,12 @@ index 0000000..ad57f1e
 +		cmdRun13()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
++	case len(os.Args) == 3 && os.Args[1] == "receipts":
++		cmdReceipts(os.Args[2])
++	case len(os.Args) == 2 && os.Args[1] == "preflight":
++		cmdPreflight()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | run12 | run13 | initcode-small | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | run10 | run11 | run12 | run13 | initcode-small | withdraw | receipts <run-dir> | preflight")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex
