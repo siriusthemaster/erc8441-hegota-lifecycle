@@ -127,6 +127,19 @@ Notes on the data:
 - A re-run about two hours later, `runs/20261216T204134Z-pqsab` (blocks 17169 to 17186), gave the same execution and state gas numbers and the same accepted and rejected limits; the error texts of the rejected sends differ. Both runs side by side, with method and limits: [research/pqsab-devnet.md](research/pqsab-devnet.md).
 - This is one account build on one devnet on one day.
 
+### Receipt fields per client for the first spend (devnet, 17 December 2026)
+
+Every field of the `0x2e49d681…` receipt, fetched once from each of the seven execution clients behind the public RPC (read only, run `runs/20261217T224321Z-receipt-field-diff-devnet`, `scripts/receipt-field-diff.py`). 59 leaf fields: 24 equal in all seven, 34 equal where present, 1 different. Gas, status, logs and every frame field agree wherever present.
+
+| field | geth | besu | erigon | reth | nimbus-el | nethermind | ethrex |
+|---|---|---|---|---|---|---|---|
+| `to` | null | null | null | sender | null | null | null |
+| `payer` | sender | absent | sender | sender | sender | sender | sender |
+| `frameReceipts` | 4 frames | absent | 4 frames | 4 frames | 4 frames | 4 frames | 4 frames |
+| `blobGasUsed`, `blobGasPrice` | absent | 0x0, 0x1 | absent | 0x0, 0x1 | absent | absent | absent |
+
+Before the redeploy of 17 Dec the same comparison on `0x720eff1d…` found 7 fields with different values (erigon and nimbus-el frame `gasUsed` forms, nimbus-el top-level `status` 0x0 and an empty `logs` and `logsBloom`, reth `to`). The gas forms are in [research/receipt-forms.md](research/receipt-forms.md).
+
 ### MODE_AND and the sponsored layout (devnet, 16 December 2026)
 
 `./run.sh pqsab-and-sponsored` sends the first spend in the other layouts of the draft. Run `runs/20261216T184121Z-pqsab-and-sponsored`, blocks 16568 to 16614, same account build (226 bytes runtime; in `MODE_AND` the immutable `ec_addr` is the address of a second throwaway secp256k1 key). All numbers are read from devnet receipts of that run.
