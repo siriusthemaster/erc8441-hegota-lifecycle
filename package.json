@@ -6,7 +6,8 @@
   "license": "MIT",
   "description": "One ERC-8441 scheme 3 seed, a full private payment lifecycle on hegota-devnet-0: stealth payments, EIP-7851 migration, leanSPHINCS spends. Testnets only.",
   "scripts": {
-    "start": "./run.sh"
+    "start": "./run.sh",
+    "test": "node --test test/parse-spamoor.test.cjs"
   },
   "dependencies": {
     "erc8441-ts": "0.2.0",
