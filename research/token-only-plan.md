@@ -35,7 +35,7 @@ Values to record per transaction: block, hash, gas used, calldata floor, frame s
 
 ## Budget (devnet ETH)
 
-Per output: one token transfer (140,718 gas, funder) and one sponsored spend (about 0.96M to 1.07M gas, paid by the paymaster). 16 transactions with T6, about 16M gas, about 0.02 ETH at the 1 gwei tip that the devnet-0 receipts show. T4 adds 1 wei per output. The paymaster is topped up by what the spends take, as in C-045 and C-047.
+Per output: one token transfer (140,718 gas, funder) and one sponsored spend (about 0.96M to 1.07M gas, paid by the paymaster). 16 outputs with T6 (5 cases x 3 plus one probe), so 16 token transfers and 16 spends, about 18M gas, about 0.02 ETH at the 1 gwei tip that the devnet-0 receipts show. T4 adds 1 wei per output. The paymaster is topped up by what the spends take, as in C-045 and C-047.
 
 ## Before the run
 
