@@ -2106,12 +2106,131 @@ index 0000000..88e737b
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c038.go b/cmd/pqsab/c038.go
+new file mode 100644
+index 0000000..87e2829
+--- /dev/null
++++ b/cmd/pqsab/c038.go
+@@ -0,0 +1,113 @@
++// ECDSA free payment chain (command `run9`, reports/claude-c/C-021.md open point 3): the B2
++// payment of `run5`, where the paying PQ account was itself created and funded by another
++// PQ account with a B2 payment, not by an EOA. A root PQSAB account is set up once by the
++// funder EOA with a B1 call (the only ECDSA step, setup). The root pays each hop account
++// with a B2 payment (factory entry with value); each hop account then pays a fresh output
++// with a B2 payment, and the output spends without a deploy frame. The measured rows are
++// the hop payment and the output's spend: no secp256k1 proof on that path, and none in the
++// transaction that created the paying account.
++package main
++
++import (
++	"bytes"
++	"fmt"
++	"math/big"
++	"time"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++func cmdRun9() {
++	r := newRunner("-pqsab-pq-chain")
++
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 50_000_000_000_000_000))
++	hopFund := new(big.Int).SetUint64(envUint("HOP_WEI", 70_000_000_000_000_000))
++	repeats := int(envUint("REPEATS", 3))
++	rootFund := new(big.Int).Add(new(big.Int).Mul(hopFund, big.NewInt(int64(repeats))), new(big.Int).SetUint64(envUint("ROOT_FEES_WEI", 50_000_000_000_000_000)))
++
++	if have := balanceOf(r.funder); have.Cmp(rootFund) < 0 {
++		fatal("funder %s holds %s wei, needs %s", r.funder.Hex(), have, rootFund)
++	}
++
++	logf("run %s  funder %s  runtime %d bytes", r.rep.RunID, r.funder.Hex(), r.rep.RuntimeBytes)
++
++	codeState := uint64(r.rep.RuntimeBytes) * txtypes.CostPerStateByte
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++	base := spendOpts{
++		deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState,
++		verifyGas: envUint("VERIFY_GAS", 6_000), sink: r.funder,
++	}
++
++	fresh := func(name string) *output {
++		o := newOutput(name, r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		return o
++	}
++
++	// b2 sends a B2 payment from payer: one batch entry that deploys and funds o.
++	b2 := func(payer, o *output, value *big.Int, label string) *txRow {
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(payer.Address)
++		opt.batch = batchEntry(factory, value, o.deployData())
++		opt.userOpGas = envUint("B2_USEROP_GAS", 120_000)
++		opt.userOpState = codeState + accountState
++
++		tx, kinds := r.spend(payer, opt)
++		row := r.sendFrameTx(o.Name, label, tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: %s %v from the PQ account %s (nonce %d) included with all frame statuses 1", o.Name, label, kinds, payer.Address.Hex(), opt.nonce)
++
++		if row.framesOK() {
++			waitCode(o.Address)
++			r.check(onlyLeanProofs(row), "%s: %s carries only leanSPHINCS proof frames (no secp256k1)", o.Name, label)
++			r.check(balanceOf(o.Address).Cmp(value) == 0, "%s: balance after %s equals the batch value (%s wei)", o.Name, label, value)
++			r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: deployed PQ account after %s", o.Name, label)
++		}
++
++		return row
++	}
++
++	sweep := func(o *output, label string) *txRow {
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(o.Address)
++
++		tx, kinds := r.spend(o, opt)
++		row := r.sendFrameTx(o.Name, label, tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: %s %v with nonce %d included with all frame statuses 1", o.Name, label, kinds, opt.nonce)
++
++		if row.framesOK() {
++			r.check(onlyLeanProofs(row), "%s: %s carries only leanSPHINCS proof frames (no secp256k1)", o.Name, label)
++		}
++
++		return row
++	}
++
++	// Root: the only ECDSA step, a B1 call of the funder (setup, not part of the chain).
++	root := fresh("root")
++	r.factoryDeploy(root, "setup-root", rootFund)
++	r.check(bytes.Equal(codeOf(root.Address), root.Runtime), "root: code at %s equals the expected runtime code", root.Address.Hex())
++
++	for i := 1; i <= repeats; i++ {
++		hop := fresh(fmt.Sprintf("hop-%d", i))
++		if row := b2(root, hop, hopFund, "root-pays-hop"); !row.framesOK() {
++			continue
++		}
++
++		out := fresh(fmt.Sprintf("out-%d", i))
++		pay := b2(hop, out, fund, "hop-pays-output")
++
++		if pay.framesOK() {
++			spend := sweep(out, "first-spend")
++			r.info("chain-%d: root -> hop %s -> output %s; hop payment %d gas, output first spend %d gas, no secp256k1 proof after the root setup",
++				i, hop.Address.Hex(), out.Address.Hex(), pay.GasUsed, spend.GasUsed)
++		}
++
++		sweep(hop, "sweep-back")
++	}
++
++	sweep(root, "sweep-back")
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..dcb321b
+index 0000000..2205ff1
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1028 @@
+@@ -0,0 +1,1030 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -3134,10 +3253,12 @@ index 0000000..dcb321b
 +		cmdRun7()
 +	case len(os.Args) == 2 && os.Args[1] == "run8":
 +		cmdRun8()
++	case len(os.Args) == 2 && os.Args[1] == "run9":
++		cmdRun9()
 +	case len(os.Args) == 2 && os.Args[1] == "withdraw":
 +		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | withdraw")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | run8 | run9 | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex

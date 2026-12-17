@@ -33,6 +33,7 @@ Layouts sent:
 ./run.sh pqsab-third-party     # spend after a third party deploy (M6), writes runs/<id>-pqsab-third-party/
 ./run.sh pqsab-b2              # PQ account pays PQ account (B2) with B0 and B1 controls, writes runs/<id>-pqsab-b2/
 ./run.sh pqsab-b3              # B2 payment plus the ERC-5564 announcement in the same batch (B3), writes runs/<id>-pqsab-b3/
+./run.sh pqsab-pq-chain        # ECDSA free chain: a PQ account paid by a PQ account pays an output (B2), writes runs/<id>-pqsab-pq-chain/
 ./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
 ./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-frames          # EIP-8151 TSTORE vouch across frames of a frame transaction, writes runs/<id>-vouch-frames/
@@ -52,6 +53,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261217T113317Z-vouch-frames` | `./run.sh vouch-frames` (17 Dec) | 11:33:17 | 21611 to 21617 | 10 PASS, 0 FAIL |
 | `runs/20261217T113910Z-pqsab-sponsor-reimburse` | `./run.sh pqsab-sponsor-reimburse` (17 Dec) | 11:39:10 | 21641 to 21682 | 18 PASS, 0 FAIL; stopped at the last step (withdrawal request out of gas) |
 | `runs/20261217T122730Z-pqsab-b3` | `./run.sh pqsab-b3` (B3, 17 Dec) | 12:27:30 | 21882 to 21896 | 26 PASS, 0 FAIL |
+| `runs/20261217T123504Z-pqsab-pq-chain` | `./run.sh pqsab-pq-chain` (17 Dec) | 12:35:04 | 21920 to 21942 | 40 PASS, 0 FAIL |
 | `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
@@ -320,3 +322,32 @@ Reading (PAPER, from the receipts and the EIP-8141 formulas the tool prints):
 - A separate announcement signed by the same PQ account would be its own frame transaction paying its own leanSPHINCS floor, about 392,288 - 84 x 64 + 1,496 x 64 = 482,656 (PAPER, not sent). In one batch the announcement costs 95,744. The 105,368 of the 15 Dec announcement is an ECDSA sender and not comparable for a PQ only sender.
 
 Limits: one run, three repeats and one B2 control, one day; random key bytes of the scheme 3 length; unreviewed 226 byte measurement build; the `key_id`-before-spend trade-off of B1 applies to B3 as well, and the announcement in the same transaction as the deploy names the output in an event at the block it becomes a known PQSAB account.
+
+## 15. ECDSA free chain: a PQ account paid by a PQ account pays an output (devnet, 17 December 2026)
+
+Run `runs/20261217T123504Z-pqsab-pq-chain`, command `./run.sh pqsab-pq-chain` (`pqsab run9`), blocks 21920 to 21942, 40 PASS, 0 FAIL. Closes the gap of section 11 that the B2 sender itself was created by the funder EOA. Here a root PQSAB account is created once by the funder EOA (B1 call, setup, the only ECDSA step). The root then creates and funds each hop account with a B2 payment, and each hop account pays a fresh output with a B2 payment. The output spends without a `deploy` frame. No transaction after the root setup carries a secp256k1 proof (tool check on every payment and spend), so the measured payment comes from an account whose creation was also ECDSA free.
+
+| case | step | block | gas used | tx |
+|---|---|---:|---:|---|
+| root | setup: B1 call creating the root account (funder EOA, only ECDSA step) | 21920 | 566,718 | `0x65010edc34f0c68e4af7793074c98a843b073a78b1e2534595eb0c14e64da8c2` |
+| hop-1 | root pays hop (B2, 0.07 ETH) | 21922 | 939,268 | `0x395e9c738507a7e87efdbedfafe74ca7dcafcf63f8902c37695017092c372509` |
+| out-1 | hop pays output (B2, 0.05 ETH) | 21924 | 939,268 | `0x5b206f143aa0358768d62338293fedac4ce768ed3eaefe1f8a8d90c28de4e527` |
+| out-1 | output first spend | 21926 | 392,288 | `0xefcb3ef9c789c494d7689853facc8d245f5eb9b5bf5a2c441a651e5f4f822b47` |
+| hop-1 | sweep back | 21927 | 392,288 | `0x938d1053c099e5849453e0771330835e54ee7a06dc25b91c02920f90e897b2ca` |
+| hop-2 | root pays hop | 21928 | 939,268 | `0xd2baba6678c63df66b181549fe73d9a98e94cc2470da7b7aa84b0570015af56b` |
+| out-2 | hop pays output | 21931 | 939,268 | `0xd5d126a8798fdafa5a0a8d7041f41b7543179eb5cd25fdfbe9fd0534a4e433a6` |
+| out-2 | output first spend | 21934 | 392,288 | `0xd39c6681bad232bd703445dca1239d9896083a4972160d14bc4fd671bef63cfc` |
+| hop-2 | sweep back | 21935 | 392,288 | `0x5b43d1be73567fe070be3164e008bf536a61dfd405ae5d44f8cdec432edc4e79` |
+| hop-3 | root pays hop | 21936 | 939,268 | `0x574a646d5d848f886727f1b0ba79d50420327eaed61664f144d0c802054054c7` |
+| out-3 | hop pays output | 21938 | 939,268 | `0x0cfdebcd45a3334ed0167eebfebde0d35a61da2332cac2acdf15e0e4e7d082ff` |
+| out-3 | output first spend | 21940 | 392,288 | `0xe960ae3eb8480754119c0c08fd8f4fb9664f6ad1d34a306ec51fbc4ce3083098` |
+| hop-3 | sweep back | 21941 | 392,288 | `0xf9ac8dccebe5f8d4cb908278a584b36237a8ef48e0037c3e5a40ec77b06552c0` |
+| root | sweep back | 21942 | 392,288 | `0x9c05946e443e512ae5e4d0e324f797dd279e667dec650aae7639a86057fecb80` |
+
+Frames (devnet, every status 1): each B2 payment `proof` 21,300, `self_verify` 389, `user_op` 24,659 execution and 529,380 state; each spend `proof` 21,300, `self_verify` 389, `user_op` 12,295.
+
+Reading: the hop payment is 939,268 in three of three and the output spend 392,288 in three of three, the same as the B2 payment of section 11 whose sender was created by an EOA. How the paying account was created does not change the cost of its payment (devnet, this build). As in section 11, the payment is calldata floor 409,888 plus 529,380 state gas (PAPER sum, equal to the receipt).
+
+The `user_op` frame receipts of root pays hop 2 and 3 report 554,039 execution gas (24,659 + 529,380, the combined form), the client difference of sections 10 and 11; the tables use the split form. The transaction `gasUsed` is the same in all six B2 payments.
+
+Limits: one run, three repeats, one day; the root still needs one ECDSA step to enter the chain; unreviewed 226 byte build.

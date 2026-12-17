@@ -121,6 +121,10 @@ Command `./run.sh pqsab-b3` (`pqsab run8`), run folder `runs/20261217T122730Z-pq
 
 B3 minus B2 is +95,744 gas, which is the floor price of the 1,496 extra batch bytes (x 64); the announcer's 20,814 execution gas stays under the floor (PAPER). B1 plus announcement from an EOA sender was not run. Full table in `research/pqsab-devnet.md`, section 14.
 
+## 4d. Run of 17 December: ECDSA free chain, devnet
+
+Command `./run.sh pqsab-pq-chain` (`pqsab run9`), run folder `runs/20261217T123504Z-pqsab-pq-chain`, 40 PASS, 0 FAIL. A root PQ account (one B1 setup call by the funder EOA) creates three hop accounts with B2 payments; each hop pays a fresh output with a B2 payment. Hop payment 939,268 and output first spend 392,288 in three of three (devnet, e.g. `0x5b206f143aa0358768d62338293fedac4ce768ed3eaefe1f8a8d90c28de4e527`, `0xefcb3ef9c789c494d7689853facc8d245f5eb9b5bf5a2c441a651e5f4f822b47`), equal to B2 with an EOA-created sender. Details in `research/pqsab-devnet.md`, section 15.
+
 ## 5. Not measured yet
 
 - B1 plus announcement from an ECDSA sender in one transaction (B3 was measured with the B2 sender only, section 4c). Scanning a born-PQ output from a scheme 3 announcement.
