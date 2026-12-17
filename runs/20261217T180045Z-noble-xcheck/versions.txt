@@ -1,0 +1,16 @@
+command: cd corpus/slhdsa-128s && node scripts/noble_xcheck.mjs
+exit: 0
+date_utc: 2026-12-17T18:00:45Z
+repo_commit: a57ba5ed34e80827f17c8858aba6251325e753ce
+platform: Darwin arm64
+node: v22.23.2
+npm: 10.9.8
+install: npm install --no-save @noble/post-quantum@0.8.0 (repo root)
+resolved: node_modules/@noble/post-quantum/slh-dsa.js
+@noble/post-quantum: 0.8.0 sha512-9ce7fJde2iItyW7zUS4GH3d3xhOshmLs9+a7Lv1nKyNELuLs0ylq9+wT6ASuERGjac0wH0MqaNlMcCAJRDYAtw==
+@noble/hashes: 2.5.0 sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==
+@noble/curves: 2.5.0 sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==
+sha256 corpus/slhdsa-128s/cases/cases8141.txt: 4b1218a0112ce36512ae6fc094536eb02edbe52695e09faa5095aaedf8d78e56
+sha256 corpus/slhdsa-128s/scripts/noble_xcheck.mjs: 5662a0b98f0a88daff4270b17c663cf431ebf78846369b168b2245831abc243e
+cases: 38 lines, expected valid: 32, expected invalid: 6
+network: none during the run (the script reads one local file; npm install happened before)

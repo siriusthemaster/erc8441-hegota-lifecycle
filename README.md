@@ -213,7 +213,7 @@ All four spends were included with every frame status 1. Their frames, the same 
 
 ## SLH-DSA-SHA2-128s corpus and txpool test
 
-[corpus/slhdsa-128s](corpus/slhdsa-128s) holds 38 SLH-DSA-SHA2-128s cases (32 valid, 6 negative), a cross-check script with `@noble/post-quantum` 0.8.0 (`corpus/slhdsa-128s/README.md` reports agreement on 38 of 38; the script's output is not stored, so this is not verified from a file: rerun `node scripts/noble_xcheck.mjs`), and the recorded results of sending them as contract-verified EIP-8141 proof frames to the public hegota-devnet-0 RPC on 15 December 2026: 38 cases at 4 validation prefix budgets, 152 sends, and none of the 152 was included on chain. All signed transactions, raw RPC answers and a tx hash per send are included, with offline scripts to recompute the summary.
+[corpus/slhdsa-128s](corpus/slhdsa-128s) holds 38 SLH-DSA-SHA2-128s cases (32 valid, 6 negative), a cross-check script with `@noble/post-quantum` 0.8.0 (it agrees with the expected result on 38 of 38 cases with the layout `pk | msg | sig`, local run of 17 December 2026 stored in [runs/20261217T180045Z-noble-xcheck](runs/20261217T180045Z-noble-xcheck) with node, npm and noble versions and the input hashes), and the recorded results of sending them as contract-verified EIP-8141 proof frames to the public hegota-devnet-0 RPC on 15 December 2026: 38 cases at 4 validation prefix budgets, 152 sends, and none of the 152 was included on chain. All signed transactions, raw RPC answers and a tx hash per send are included, with offline scripts to recompute the summary.
 
 ## Scope and honesty
 

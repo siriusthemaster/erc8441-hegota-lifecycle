@@ -27,6 +27,8 @@ node scripts/noble_xcheck.mjs
 
 Result: with the layout `pk | msg | sig`, noble agrees with the expected result on 38 of 38 cases (32 valid, 6 negative). The other two layouts agree only on the 6 negative cases, which confirms the layout.
 
+Stored output (local run, 17 December 2026, node v22.23.2, @noble/post-quantum 0.8.0): [../../runs/20261217T180045Z-noble-xcheck](../../runs/20261217T180045Z-noble-xcheck), `output.txt` with the three lines and `versions.txt` with the tool versions, package integrity hashes and the sha256 of `cases/cases8141.txt` and the script.
+
 ## Txpool test
 
 Frame transaction: `[secp256k1 PROOF 3,100, SLH-DSA PROOF (contract verifier, limit L), VERIFY approve 40,000, SENDER 30,000]`. The validation prefix budget is `L + 43,100`. The SLH-DSA contract verifier is the glaux-eth/slh-dsa-verifier runtime pinned at 38548a5, deployed on hegota-devnet-0 at 0x73C3eF2D1e73b5e55aF266015F30A8333AFa25BD.
