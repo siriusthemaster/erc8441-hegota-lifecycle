@@ -10,6 +10,9 @@
 #   ./run.sh pqsab-third-party     measure the spend after a third party deployed the account (M6), write runs/<id>-pqsab-third-party/
 #   ./run.sh pqsab-born-pq         measure variant B1 of research/pqsab-born-pq-plan.md (sender deploys and funds the account
 #                                  in one factory call, recipient spends without a deploy frame), write runs/<id>-pqsab-born-pq/
+#   ./run.sh pqsab-b2              measure variant B2 (a deployed PQ account pays a fresh output with a SENDER frame batch
+#                                  entry to the factory, no secp256k1 proof in payment or spend), B0 and B1 controls,
+#                                  write runs/<id>-pqsab-b2/
 #   ./run.sh vouch-test    EIP-8151 vouch, TSTORE rule against the VOUCH precompile of EIPs PR 12949, both in a local EVM (needs Foundry)
 #   ./run.sh vouch-probe   read-only: which of the two the devnet implements (no key, no funds)
 #   ./run.sh vouch         measure the vouch variants on the devnet with the pqsab funder key, write runs/<id>-vouch/
@@ -32,6 +35,7 @@ case "${1:-run}" in
   pqsab-and-sponsored) ./scripts/build-spamoor.sh; ./bin/pqsab run2; exit $? ;;
   pqsab-third-party) ./scripts/build-spamoor.sh; ./bin/pqsab run3; exit $? ;;
   pqsab-born-pq) ./scripts/build-spamoor.sh; ./bin/pqsab run4; exit $? ;;
+  pqsab-b2) ./scripts/build-spamoor.sh; ./bin/pqsab run5; exit $? ;;
   vouch-test) forge test --root vouch -vv; exit $? ;;
   vouch-probe) forge build --root vouch --silent; node src/vouch.ts probe; exit $? ;;
   vouch)
@@ -42,7 +46,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,16p' "$0"; exit 2 ;;
+  *) sed -n '2,19p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

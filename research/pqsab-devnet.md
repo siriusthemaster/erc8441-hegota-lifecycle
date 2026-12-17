@@ -31,6 +31,7 @@ Layouts sent:
 ./run.sh pqsab                 # deploy frame and validation prefix cases, writes runs/<id>-pqsab/
 ./run.sh pqsab-and-sponsored   # MODE_AND and sponsored cases, writes runs/<id>-pqsab-and-sponsored/
 ./run.sh pqsab-third-party     # spend after a third party deploy (M6), writes runs/<id>-pqsab-third-party/
+./run.sh pqsab-b2              # PQ account pays PQ account (B2) with B0 and B1 controls, writes runs/<id>-pqsab-b2/
 ```
 
 Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed transactions) and `rpc/` (raw answers).
@@ -43,6 +44,7 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261216T204134Z-pqsab` | `./run.sh pqsab` (re-run) | 20:41:35 | 17169 to 17186 | 10 PASS, 0 FAIL |
 | `runs/20261216T184121Z-pqsab-and-sponsored` | `./run.sh pqsab-and-sponsored` | 18:41:21 | 16568 to 16614 | 24 PASS, 0 FAIL |
 | `runs/20261216T211158Z-pqsab-third-party` | `./run.sh pqsab-third-party` (M6) | 21:11:59 | 17319 to 17338 | 14 PASS, 0 FAIL |
+| `runs/20261217T112553Z-pqsab-b2` | `./run.sh pqsab-b2` (B2, 17 Dec) | 11:25:53 | 21574 to 21591 | 24 PASS, 0 FAIL |
 
 An earlier run, `runs/20261216T182949Z-pqsab`, stopped at the 300,000 case on a fee pricing bug in the tool. It is kept in the repo and is not used in the tables.
 
@@ -153,3 +155,54 @@ Frames of the owner spend, the same in all four, every status 1:
 - **Not measured:** reimbursement of the sponsor from the swept value (the outputs held no token), a `post_op` frame, the paymaster withdrawal path, any account other than this build, any network other than hegota-devnet-0.
 - **The third party is the funder of the same tool.** The factory call does not depend on the caller, but no independent party took part. M6 covers only a spend without the `deploy` frame, self paid, in `MODE_PQ`, sent after the deploy was visible through the RPC.
 - **Sample size.** Two runs of the deploy frame cases about two hours apart on one day, one run of the `MODE_AND` and sponsored cases, one run of M6 with three repeats of the funded case and one of the empty case. The devnet pins EIP-8141 at EIPs commit `2a8d5a46`; limits and receipt formats can change with the next devnet.
+
+## 11. PQ account pays PQ account, variant B2 (devnet, 17 December 2026)
+
+Run `runs/20261217T112553Z-pqsab-b2`, command `./run.sh pqsab-b2` (`pqsab run5`), blocks 21574 to 21591, 24 PASS, 0 FAIL. Variant B2 of `research/pqsab-born-pq-plan.md`.
+
+Setup (ECDSA, not part of the comparison): the funder EOA created the sender account `0x802A7e0dd04c356B0fBfD45718B6AcA5F1032D68`, a PQSAB account of the same build, with a factory call carrying 0.23 ETH devnet (566,694 gas, block 21580, `0x0f1f898ede34cdfd4124d6f49ff7beeda4dbaf972393a9b0429a41cf54d5a05b`).
+
+Payment: a frame transaction of the sender account with `proof` (leanSPHINCS of the sender's key), `self_verify` and one `user_op` whose batch holds one entry, `factory, 0.05 ETH, salt || initcode` of the output (353 bytes of frame data). The factory passes the value to `CREATE2`, so the output is deployed and funded by that call. The recipient then spends without a `deploy` frame. No frame of either transaction is a secp256k1 proof (checked by the tool); both are type 0x6 frame transactions.
+
+| case | step | block | gas used | tx |
+|---|---|---:|---:|---|
+| b0-control | transfer to the counterfactual address | 21574 | 204,600 | `0x75cc30061e098061e741b7fbc6dd4d9bf796a4bec7c7f051c0804b30653d4857` |
+| b0-control | first spend with `deploy` frame | 21576 | 757,716 | `0xbb793b0494c5e4d66cbada84c678ffe013417e00d889bf18d301a5f413e4e197` |
+| b1-control | factory call with value from the funder EOA | 21577 | 566,718 | `0x23279d4bd375d1080b5a755d26b81589be8ea31e6dd03400f8d5a33d46eee6f2` |
+| b1-control | first spend, no `deploy` frame | 21579 | 392,288 | `0x1cbeecb0a42fb4fcede1243ca64f615a7880c2543d517113a32c97ad668e8287` |
+| b2-1 | payment from the PQ account | 21582 | 939,268 | `0x7cf8ed41d5f0a0cd49de7bbd8f21ef53c5da94e5e03d511405084bef88071f34` |
+| b2-1 | first spend | 21584 | 392,288 | `0x41eb3a20f7f7a96d5084b634362547d4e9ca1585121ec3b13e83cb934f5e1762` |
+| b2-2 | payment from the PQ account | 21585 | 939,268 | `0xb7d60518217dfa8037d12c6941ed10f060dc273ad0bc80cdfa464ce8b950b357` |
+| b2-2 | first spend | 21587 | 392,288 | `0x5019e7edafc8f137d021428d2c29b96c19f873ab3f2cb7eb8763d9421bfe34bf` |
+| b2-3 | payment from the PQ account | 21588 | 939,268 | `0xabc8a0f82af82de67aa4906d6718256cd44da72f0c3b9db3c0311f298c9c9419` |
+| b2-3 | first spend | 21590 | 392,288 | `0x534cd6ad98b42451b8ff4bbc009130634469275edd9b1a9b03ff9ef21ee90380` |
+| b2-sender | sweep of the rest back to the funder | 21591 | 392,288 | `0xe37fb2e282c486e4e0977f842cb84d271df07fdfd367217ffea2c27d934388e4` |
+
+Frames of the B2 payment, every status 1 (devnet):
+
+| frame | execution used / limit | state used / limit |
+|---|---:|---:|
+| `proof` (leanSPHINCS) | 21,300 / 21,300 | 0 |
+| `self_verify` | 389 / 6,000 | 0 |
+| `user_op` (batch entry: factory call with value, `CREATE2`) | 24,659 / 120,000 | 529,380 / 529,380 |
+
+The `user_op` receipt of b2-3 reports 554,039 execution gas, which is 24,659 + 529,380, execution and state together, the combined form seen before for the `deploy` frame (section 10). b2-1 and b2-2 report the split form. Validation prefix of the payment: limit 27,300, used 21,689. The recipient's first spend has the same frames and gas as the B1 spend (21,300, 389, 12,295; 392,288).
+
+Comparison (devnet, this run; differences PAPER):
+
+| variant | sender | recipient | total | ECDSA |
+|---|---:|---:|---:|---|
+| B0, draft as written | 204,600 | 757,716 | 962,316 | sender (type 2 transfer) |
+| B1, born PQ, EOA sender | 566,718 | 392,288 | 959,006 | sender (type 2 factory call) |
+| B2, born PQ, PQ sender | 939,268 | 392,288 | 1,331,556 | none |
+| B2 minus B1 | +372,550 | 0 | +372,550 | |
+| B2 minus B0 | +734,668 | -365,428 | +369,240 | |
+
+Reading the 939,268 (PAPER, from the receipt fields and the EIP-8141 formulas the tool prints):
+
+- The payment pays the calldata floor plus the state gas: 409,888 + 529,380 = 939,268. The standard side, intrinsic 110,269 plus execution used 46,348 = 156,617, is below the floor, so the execution gas of the factory call adds nothing.
+- The floor is set by the 5,746 byte leanSPHINCS proof, as in every PQ spend: a PQ spend with an 84 byte `user_op` pays 392,288; the payment's 353 byte batch adds 17,600 of floor.
+- 529,380 is 120 x 1,530 (new account) + 226 x 1,530 (code), the same state gas the B1 factory call pays inside its 566,718.
+- So the extra 372,550 of B2 over B1 is the price of a PQ signature instead of an ECDSA one on the sender side, not of the deploy: a type 2 factory call pays 37,338 outside the state gas, the PQ frame transaction 409,888.
+
+Limits: one run, three repeats, one day; the sender account was created by the funder EOA (ECDSA) before the measured pair; the account is the unreviewed 226 byte measurement build; B3 (payment and ERC-8441 announcement in one batch) is not measured yet. The trade-off of section 2 of the plan (code and `key_id` on chain before the spend) applies to B2 as to B1.

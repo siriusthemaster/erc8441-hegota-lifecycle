@@ -26,7 +26,7 @@ This repo's main run (`./run.sh`) is the other end: the output starts as a secp2
 | B0 | counterfactual, recipient deploys in the first spend (`deploy` frame), the draft as written | never | sender pays the new account (transfer), recipient pays the code | yes, measured 16 Dec and in this run |
 | B1 | sender deploys and funds in one call: a type 2 tx to the factory with `salt \|\| initcode` and the payment as value | never | sender pays both | yes, measured in this run |
 | B1-M6 | a party that knows the salt deploys first, the output is funded or was funded before (run M6) | never | the deploying party | yes, measured 16 Dec |
-| B2 | the sender is itself a PQ account and pays with a frame tx whose `SENDER` frame calls the factory with value (PQ to PQ, no ECDSA anywhere) | never | sender | possible with a small extension of `cmd/pqsab`, not measured yet |
+| B2 | the sender is itself a PQ account and pays with a frame tx whose `SENDER` frame calls the factory with value (PQ to PQ, no ECDSA anywhere) | never | sender | yes, measured 17 Dec (`./run.sh pqsab-b2`, see below) |
 | B3 | B1 or B2 plus the ERC-8441 announcement in the same transaction | never | sender | B2 batch can carry it, not measured yet |
 | B4 | the address is derived from a per-output PQ key, so `key_id` does not link outputs | never | either | not possible today: needs a PQ public key derivation or key blinding the payer can compute without being able to sign; none is known for leanSPHINCS, FIPS 204 or FIPS 205 |
 
@@ -98,10 +98,21 @@ After each B1 payment the tool checked that the output held exactly the 0.05 ETH
 - The third party deploy of an empty output without value (M6, 16 Dec) used 560,718. B1 with value used 5,988 more. The B1 receipt carries two ETH transfer logs (funder to factory, factory to account, emitted by `0xffff...fffe`) that the zero value deploy does not have; at 375 + 3 x 375 + 32 x 8 = 1,756 gas per log that would be 3,512 (PAPER, NEOVERENÉ). The other 2,476 are not explained.
 - b1-3 used 12 gas more than b1-1 and b1-2. One more zero byte in the random salt would explain it (16 against 4 gas per calldata byte), not checked (NEOVERENÉ).
 
+## 4b. Run of 17 December: B2, PQ account pays PQ account, devnet
+
+Command `./run.sh pqsab-b2` (`pqsab run5`), run folder `runs/20261217T112553Z-pqsab-b2`, blocks 21574 to 21591, all checks PASS. The sender is a PQSAB account (created beforehand by the funder EOA with a B1 call, the only ECDSA step); it pays each output with a frame transaction whose `user_op` batch holds `factory, 0.05 ETH, salt || initcode`. No secp256k1 proof in the payment or in the recipient's spend.
+
+| variant | sender | recipient | total | source |
+|---|---:|---:|---:|---|
+| B0 | 204,600 | 757,716 | 962,316 | devnet, `0x75cc3006...`, `0xbb793b04...` |
+| B1 | 566,718 | 392,288 | 959,006 | devnet, `0x23279d4b...`, `0x1cbeecb0...` |
+| B2 | 939,268 | 392,288 | 1,331,556 | devnet, three of three, e.g. `0x7cf8ed41d5f0a0cd49de7bbd8f21ef53c5da94e5e03d511405084bef88071f34`, `0x41eb3a20f7f7a96d5084b634362547d4e9ca1585121ec3b13e83cb934f5e1762` |
+
+Gas per frame of the B2 payment: `proof` 21,300, `self_verify` 389, `user_op` 24,659 execution and 529,380 state (devnet). The payment pays the calldata floor 409,888 plus the 529,380 state gas (PAPER sum, equal to the receipt): B2 costs 372,550 more than B1, all on the sender side, which is the floor of the PQ signature, not the deploy. Full tables in `research/pqsab-devnet.md`, section 11.
+
 ## 5. Not measured yet
 
-- B2: PQ account pays PQ account. Needs a `run5` that spends from a deployed PQSAB account with a batch entry `factory, value, salt || initcode`. The account's batch already supports value calls, so the extension is small.
-- B3: payment and ERC-8441 announcement in one transaction (B2 batch with two entries).
+- B3: payment and ERC-8441 announcement in one transaction (B2 batch with two entries). The batch path is measured by B2; the announcer call is not.
 - Sponsored first spend after B1 (basic sponsored prefix, no `deploy` frame).
 - Failure modes of section 3, item 7: wrong salt, payment to an existing account through the factory, wrong nonce after deploy.
 - `MODE_AND` under B1.
@@ -111,5 +122,5 @@ After each B1 payment the tool checked that the output held exactly the 0.05 ETH
 
 - One run, three B1 repeats and one B0 control, about two minutes on one day. The devnet pins EIP-8141 at EIPs commit `2a8d5a46`.
 - The B0 control's `deploy` frame receipt again reports 361,090 (execution and state together) as on 16 Dec run 1, because the public RPC is load balanced over several clients; the transaction `gasUsed` (757,716) is the same as on 16 Dec.
-- The sender is the funder EOA of the tool, so B1 here is "ECDSA sender, PQ only recipient". Only B2 removes ECDSA from both sides.
+- The sender is the funder EOA of the tool, so B1 here is "ECDSA sender, PQ only recipient". Only B2 removes ECDSA from both sides; it is measured in section 4b.
 - The account is a measurement build that has not been reviewed.

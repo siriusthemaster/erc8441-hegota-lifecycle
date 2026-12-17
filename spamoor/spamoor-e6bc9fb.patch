@@ -221,10 +221,10 @@ index 0000000..c069d75
 +	stop
 diff --git a/cmd/pqsab/c002.go b/cmd/pqsab/c002.go
 new file mode 100644
-index 0000000..9e77cf9
+index 0000000..03f8607
 --- /dev/null
 +++ b/cmd/pqsab/c002.go
-@@ -0,0 +1,402 @@
+@@ -0,0 +1,410 @@
 +// MODE_AND and the sponsored layout of the draft ERC "PQ Stealth Account Bootstrap"
 +// (command `run2`). The paymaster is built from the EIP-8141 reference sources
 +// assets/eip-8141/CanonicalPaymaster.sol and CanonicalPaymasterPay.yul at EIPs commit
@@ -348,6 +348,9 @@ index 0000000..9e77cf9
 +	sink        common.Address
 +	nonce       uint64 // nonce of the output; 0 unless the account was deployed before
 +	noDeploy    bool   // the account has code already: leave the deploy frame out
++	batch       []byte // user_op batch to send instead of the ETH sweep to sink
++	userOpGas   uint64 // user_op execution limit, 0: USEROP_GAS or 60,000
++	userOpState uint64 // user_op state limit
 +}
 +
 +// spend builds and signs a first spend. Self paid: proof(s), deploy, self_verify, user_op.
@@ -356,8 +359,8 @@ index 0000000..9e77cf9
 +	balance := balanceOf(o.Address)
 +
 +	build := func(value *big.Int) (*txtypes.FrameTx, []string) {
-+		var batch []byte
-+		if value.Sign() > 0 {
++		batch := opt.batch
++		if batch == nil && value.Sign() > 0 {
 +			batch = append(batch, opt.sink.Bytes()...)
 +			batch = append(batch, common.BigToHash(value).Bytes()...)
 +			batch = append(batch, make([]byte, 32)...)
@@ -393,7 +396,12 @@ index 0000000..9e77cf9
 +			kinds = append(kinds, "self_verify")
 +		}
 +
-+		frames = append(frames, txtypes.UserOpFrame(nil, nil, batch, txtypes.FrameLimits{Execution: envUint("USEROP_GAS", 60_000)}))
++		userOpGas := opt.userOpGas
++		if userOpGas == 0 {
++			userOpGas = envUint("USEROP_GAS", 60_000)
++		}
++
++		frames = append(frames, txtypes.UserOpFrame(nil, nil, batch, txtypes.FrameLimits{Execution: userOpGas, State: opt.userOpState}))
 +		kinds = append(kinds, "user_op")
 +
 +		tx := txtypes.NewFrameTx(uint256.MustFromBig(r.chainID), o.Address, opt.nonce, r.fees(), frames)
@@ -405,7 +413,7 @@ index 0000000..9e77cf9
 +	}
 +
 +	value := new(big.Int).Set(balance) // sponsored: the whole balance moves
-+	if opt.paymaster == nil {
++	if opt.paymaster == nil && opt.batch == nil {
 +		probe, _ := build(new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)))
 +		value = new(big.Int).Sub(balance, probe.Fees.MaxFee.ToBig())
 +
@@ -940,12 +948,193 @@ index 0000000..0fa7309
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c021.go b/cmd/pqsab/c021.go
+new file mode 100644
+index 0000000..54874d6
+--- /dev/null
++++ b/cmd/pqsab/c021.go
+@@ -0,0 +1,175 @@
++// Variant B2 of the "born as a PQ account" plan (research/pqsab-born-pq-plan.md, command
++// `run5`): a deployed PQ only account pays a fresh stealth output with a frame transaction
++// whose SENDER frame runs one batch entry `factory, value, salt || initcode`. The output is
++// deployed and funded in that call, and the recipient then spends without a deploy frame.
++// Neither transaction carries a secp256k1 proof: the payment is signed with the sender
++// account's leanSPHINCS key, the spend with the recipient's. B0 and B1 controls run in the
++// same run for the comparison. The sender account itself is set up by the funder EOA with
++// a B1 factory call; that setup step is ECDSA and is reported apart from the payments.
++package main
++
++import (
++	"bytes"
++	"fmt"
++	"math/big"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++// batchEntry encodes one entry of the account's SENDER batch: target || value || length || data.
++func batchEntry(target common.Address, value *big.Int, data []byte) []byte {
++	entry := make([]byte, 0, 84+len(data))
++	entry = append(entry, target.Bytes()...)
++	entry = append(entry, common.BigToHash(value).Bytes()...)
++	entry = append(entry, common.BigToHash(big.NewInt(int64(len(data)))).Bytes()...)
++
++	return append(entry, data...)
++}
++
++// waitCode polls until the RPC shows code at addr; the public RPC is load balanced.
++func waitCode(addr common.Address) {
++	for i := 0; i < 20 && len(codeOf(addr)) == 0; i++ {
++		time.Sleep(3 * time.Second)
++	}
++
++	time.Sleep(13 * time.Second)
++}
++
++// onlyLeanProofs reports whether every PROOF frame of the row is a leanSPHINCS proof.
++func onlyLeanProofs(row *txRow) bool {
++	n := 0
++
++	for _, f := range row.Frames {
++		if f.Mode != "PROOF" {
++			continue
++		}
++
++		n++
++
++		if f.Target != txtypes.LeanSphincsVerifier.Hex() {
++			return false
++		}
++	}
++
++	return n > 0
++}
++
++func cmdRun5() {
++	r := newRunner("-pqsab-b2")
++
++	fund := new(big.Int).SetUint64(envUint("OUTPUT_WEI", 50_000_000_000_000_000))
++	repeats := int(envUint("REPEATS", 3))
++	senderFund := new(big.Int).Add(new(big.Int).Mul(fund, big.NewInt(int64(repeats))), new(big.Int).SetUint64(envUint("SENDER_FEES_WEI", 80_000_000_000_000_000)))
++
++	if have, need := balanceOf(r.funder), new(big.Int).Add(senderFund, new(big.Int).Mul(fund, big.NewInt(3))); have.Cmp(need) < 0 {
++		fatal("funder %s holds %s wei, needs %s", r.funder.Hex(), have, need)
++	}
++
++	logf("run %s  funder %s  runtime %d bytes", r.rep.RunID, r.funder.Hex(), r.rep.RuntimeBytes)
++
++	codeState := uint64(r.rep.RuntimeBytes) * txtypes.CostPerStateByte
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++	base := spendOpts{
++		deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState,
++		verifyGas: envUint("VERIFY_GAS", 6_000), sink: r.funder,
++	}
++
++	fresh := func(name string) *output {
++		o := newOutput(name, r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		return o
++	}
++
++	// recipientSpend: first spend of an output that is already deployed, no deploy frame.
++	recipientSpend := func(o *output) *txRow {
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(o.Address)
++
++		tx, kinds := r.spend(o, opt)
++		row := r.sendFrameTx(o.Name, "first-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: first spend %v with nonce %d included with all frame statuses 1", o.Name, kinds, opt.nonce)
++
++		return row
++	}
++
++	// B0 control: transfer to the counterfactual address, recipient deploys in the first spend.
++	o := fresh("b0-control")
++	b0pay := r.transfer(o.Name, "pay-transfer", o.Address, fund)
++	tx, kinds := r.spend(o, base)
++	b0spend := r.sendFrameTx(o.Name, "first-spend", tx, kinds, 5*time.Minute)
++	r.check(b0spend.framesOK(), "%s: first spend %v included with all frame statuses 1", o.Name, kinds)
++
++	// B1 control: the funder EOA deploys and funds in one factory call.
++	o = fresh("b1-control")
++	b1pay := r.factoryDeploy(o, "pay-born-pq", fund)
++	b1spend := recipientSpend(o)
++
++	// The B2 sender: a PQ only account, born with a B1 call of the funder (setup, ECDSA).
++	sender := fresh("b2-sender")
++	r.factoryDeploy(sender, "setup-sender", senderFund)
++	r.check(bytes.Equal(codeOf(sender.Address), sender.Runtime), "b2-sender: code at %s equals the expected runtime code", sender.Address.Hex())
++
++	userOpGas := envUint("B2_USEROP_GAS", 120_000)
++	userOpState := codeState + accountState
++
++	var b2pay, b2spend *txRow
++
++	for i := 1; i <= repeats; i++ {
++		o := fresh(fmt.Sprintf("b2-%d", i))
++
++		opt := base
++		opt.noDeploy = true
++		opt.nonce = nonceOf(sender.Address)
++		opt.batch = batchEntry(factory, fund, o.deployData())
++		opt.userOpGas = userOpGas
++		opt.userOpState = userOpState
++
++		senderBefore := balanceOf(sender.Address)
++		tx, kinds := r.spend(sender, opt)
++		pay := r.sendFrameTx(o.Name, "pay-pq-to-pq", tx, kinds, 5*time.Minute)
++		r.check(pay.framesOK(), "%s: payment %v from the PQ account %s with nonce %d included with all frame statuses 1", o.Name, kinds, sender.Address.Hex(), opt.nonce)
++
++		if !pay.framesOK() {
++			continue
++		}
++
++		waitCode(o.Address)
++		r.check(onlyLeanProofs(pay), "%s: the payment carries only leanSPHINCS proof frames (no secp256k1)", o.Name)
++		r.check(balanceOf(o.Address).Cmp(fund) == 0, "%s: output balance after the payment equals the batch value (%s wei)", o.Name, fund)
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: output is a deployed PQ account at payment, key_id %s readable from it", o.Name, o.KeyID.Hex())
++		r.info("%s: output nonce after the payment %d; sender balance fell by %s wei (value plus fee)", o.Name, nonceOf(o.Address), new(big.Int).Sub(senderBefore, balanceOf(sender.Address)))
++
++		spend := recipientSpend(o)
++		if !spend.framesOK() {
++			continue
++		}
++
++		r.check(onlyLeanProofs(spend), "%s: the first spend carries only leanSPHINCS proof frames (no secp256k1)", o.Name)
++		r.info("%s: sender pays %d gas, recipient pays %d gas, together %d", o.Name, pay.GasUsed, spend.GasUsed, pay.GasUsed+spend.GasUsed)
++		b2pay, b2spend = pay, spend
++	}
++
++	if b0spend.framesOK() && b1spend.framesOK() && b2spend != nil {
++		b0, b1, b2 := b0pay.GasUsed+b0spend.GasUsed, b1pay.GasUsed+b1spend.GasUsed, b2pay.GasUsed+b2spend.GasUsed
++		r.info("totals (sender + recipient): B0 %d + %d = %d, B1 %d + %d = %d, B2 %d + %d = %d",
++			b0pay.GasUsed, b0spend.GasUsed, b0, b1pay.GasUsed, b1spend.GasUsed, b1, b2pay.GasUsed, b2spend.GasUsed, b2)
++		r.info("B2 minus B1: sender %d, recipient %d, total %d; B2 minus B0: total %d",
++			int64(b2pay.GasUsed)-int64(b1pay.GasUsed), int64(b2spend.GasUsed)-int64(b1spend.GasUsed), int64(b2)-int64(b1), int64(b2)-int64(b0))
++	}
++
++	// Return what is left in the sender account to the funder.
++	opt := base
++	opt.noDeploy = true
++	opt.nonce = nonceOf(sender.Address)
++	tx, kinds = r.spend(sender, opt)
++	sweep := r.sendFrameTx(sender.Name, "sweep-back", tx, kinds, 5*time.Minute)
++	r.check(sweep.framesOK(), "b2-sender: sweep back to the funder included with all frame statuses 1")
++
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..abc94bc
+index 0000000..1bd340f
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1018 @@
+@@ -0,0 +1,1020 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -1960,8 +2149,10 @@ index 0000000..abc94bc
 +		cmdRun3()
 +	case len(os.Args) == 2 && os.Args[1] == "run4":
 +		cmdRun4()
++	case len(os.Args) == 2 && os.Args[1] == "run5":
++		cmdRun5()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex
