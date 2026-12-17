@@ -1,0 +1,12 @@
+INFO  dns: rpc.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: config.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: dora.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-lighthouse-geth-1.srv.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-lighthouse-erigon-1.srv.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-prysm-reth-1.srv.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-ethlambda-nethermind-1.srv.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-ethlambda-ethrex-1.srv.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-teku-nimbusel-1.srv.hegota-devnet-1.ethpandaops.io: no record
+INFO  dns: rpc-nimbus-besu-1.srv.hegota-devnet-1.ethpandaops.io: no record
+FAIL  rpc: no devnet-1 RPC name resolves
+verdict: not up yet: devnet-1 RPC does not resolve (exit 0)

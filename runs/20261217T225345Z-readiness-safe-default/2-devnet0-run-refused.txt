@@ -1,0 +1,7 @@
+PASS  rpc: RPC_URL given: https://rpc.hegota-devnet-0.ethpandaops.io
+INFO  expected chain id: https://config.hegota-devnet-1.ethpandaops.io/el/genesis.json: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+INFO  expected chain id: https://raw.githubusercontent.com/ethpandaops/hegota-devnets/master/network-configs/devnet-1/metadata/genesis.json: HTTP Error 404: Not Found
+INFO  expected chain id: https://raw.githubusercontent.com/ethpandaops/hegota-devnets/main/network-configs/devnet-1/metadata/genesis.json: HTTP Error 404: Not Found
+FAIL  expected chain id: no devnet-1 genesis published and HEGOTA_DEVNET1_CHAIN_ID not set
+FAIL  chain id guard: chain id 705632405 is hegota-devnet-0; never sent to
+verdict: refused: chain id 705632405 is hegota-devnet-0; never sent to (exit 2)

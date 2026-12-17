@@ -24,11 +24,20 @@ Steps:
   6. Run inputs: $KEYFILE exists (not opened), $EXPECT_FUNDER is an address
      with a balance above zero on this chain, $PQ_MEASURE_DIR holds
      eip8141/stealth-sendall-demo/run-devnet1.sh.
-  7. Only if 1 to 6 pass: re-check eth_chainId, then exec run-devnet1.sh.
-     --check-only stops before this step and prints the command.
+  7. Check only by default: the script stops here and prints the command.
+     The run step needs both --run and a typed confirmation: the operator
+     types the chain id on stdin and it must equal eth_chainId and the
+     expected devnet-1 id. Then eth_chainId is checked once more and
+     run-devnet1.sh is exec'd. Without --run the run script is never started.
 
-Exit codes: 0 not up yet, or all checks pass (run started, or --check-only,
-or local dev chain); 1 up but a check failed; 2 refused by the chain id guard.
+Usage: devnet1-readiness.py [--check-only | --run]
+  (no flag)     check only (default), nothing is sent
+  --check-only  same as no flag, kept for older notes
+  --run         after every check passes, ask for the chain id, then run
+
+Exit codes: 0 not up yet, or all checks pass (check only, run started, or
+local dev chain); 1 up but a check failed; 2 refused by the chain id guard,
+by a missing or wrong typed confirmation, or by bad arguments.
 
 ALLOW_LOCAL_DEV=1 accepts chain id 1337 (geth --dev) as a stand-in for
 testing the checks. On chain id 1337 the run step is always skipped.
@@ -141,8 +150,39 @@ def guard(cid, expected, local_dev):
     return None
 
 
+def parse_args(argv):
+    """Return True if the run step is wanted. Check only is the default."""
+    known = {"--check-only", "--run"}
+    bad = [a for a in argv if a not in known]
+    if bad:
+        print(f"unknown argument {bad[0]}; usage: devnet1-readiness.py [--check-only | --run]")
+        sys.exit(EXIT_REFUSED)
+    if "--run" in argv and "--check-only" in argv:
+        print("--run and --check-only together; refusing")
+        sys.exit(EXIT_REFUSED)
+    return "--run" in argv
+
+
+def typed_confirmation(cid, expected):
+    """Ask for the chain id on stdin. Return None if it matches, else the reason."""
+    sys.stderr.write(f"About to run run-devnet1.sh on chain id {cid}. "
+                     f"Type the chain id to confirm: ")
+    sys.stderr.flush()
+    line = sys.stdin.readline() if sys.stdin and not sys.stdin.closed else ""
+    typed = line.strip()
+    if not typed:
+        return "no chain id typed"
+    try:
+        n = int(typed, 10)
+    except ValueError:
+        return f"typed value {typed!r} is not a decimal chain id"
+    if n != cid or n != expected:
+        return f"typed chain id {n} does not match eth_chainId {cid} / expected {expected}"
+    return None
+
+
 def main():
-    check_only = "--check-only" in sys.argv[1:]
+    want_run = parse_args(sys.argv[1:])
     local_dev = os.environ.get("ALLOW_LOCAL_DEV") == "1"
     max_age = int(os.environ.get("MAX_HEAD_AGE", "300"))
     scan = int(os.environ.get("SCAN_BLOCKS", "64"))
@@ -276,11 +316,16 @@ def main():
     if cid == LOCAL_DEV_CHAIN_ID:
         log("run", None, "local dev chain: run step skipped; would run " + " ".join(cmd))
         finish(0, "all checks pass on the local dev chain (nothing sent)")
-    if check_only:
-        log("run", None, "--check-only: would run " + " ".join(cmd))
+    if not want_run:
+        log("run", None, "check only (default; --run to start): would run " + " ".join(cmd))
         finish(0, "ready (check only, nothing sent)")
 
-    # 7. last guard, then hand over to the run script
+    # 7. typed confirmation, last guard, then hand over to the run script
+    reason = typed_confirmation(cid, expected)
+    if reason:
+        log("typed confirmation", False, reason)
+        finish(EXIT_REFUSED, "refused: " + reason)
+    log("typed confirmation", True, f"chain id {cid} confirmed")
     cid2 = chain_id(url)
     reason = guard(cid2, expected, False)
     if reason or cid2 != cid:
