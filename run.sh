@@ -13,6 +13,10 @@
 #   ./run.sh pqsab-b2              measure variant B2 (a deployed PQ account pays a fresh output with a SENDER frame batch
 #                                  entry to the factory, no secp256k1 proof in payment or spend), B0 and B1 controls,
 #                                  write runs/<id>-pqsab-b2/
+#   ./run.sh pqsab-sponsor-reimburse   draft test case 3: sponsored first spend of a token-only output, sponsor reimbursed
+#                                      in the user_op or by a post_op frame, then a paymaster withdrawal request (needs Foundry),
+#                                      write runs/<id>-pqsab-sponsor-reimburse/
+#   ./run.sh pqsab-withdraw    request a withdrawal of the paymaster balance, or execute it after its 12 hour delay
 #   ./run.sh vouch-frames  EIP-8151 TSTORE vouch across EIP-8141 frames: vouch in one SENDER frame, ecRecover in the next,
 #                          with and without an atomic batch, write runs/<id>-vouch-frames/ (needs Foundry)
 #   ./run.sh vouch-test    EIP-8151 vouch, TSTORE rule against the VOUCH precompile of EIPs PR 12949, both in a local EVM (needs Foundry)
@@ -38,6 +42,8 @@ case "${1:-run}" in
   pqsab-third-party) ./scripts/build-spamoor.sh; ./bin/pqsab run3; exit $? ;;
   pqsab-born-pq) ./scripts/build-spamoor.sh; ./bin/pqsab run4; exit $? ;;
   pqsab-b2) ./scripts/build-spamoor.sh; ./bin/pqsab run5; exit $? ;;
+  pqsab-sponsor-reimburse) forge build --root sponsor --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run7; exit $? ;;
+  pqsab-withdraw) ./scripts/build-spamoor.sh; ./bin/pqsab withdraw; exit $? ;;
   vouch-frames) forge build --root vouch --silent; ./scripts/build-spamoor.sh; ./bin/pqsab run6; exit $? ;;
   vouch-test) forge test --root vouch -vv; exit $? ;;
   vouch-probe) forge build --root vouch --silent; node src/vouch.ts probe; exit $? ;;
@@ -49,7 +55,7 @@ case "${1:-run}" in
     mkdir -p "$RUN_DIR"
     node src/vouch.ts run 2>&1 | tee "$RUN_DIR/run.log"; exit "${PIPESTATUS[0]}" ;;
   run) ;;
-  *) sed -n '2,21p' "$0"; exit 2 ;;
+  *) sed -n '2,25p' "$0"; exit 2 ;;
 esac
 
 [ -d node_modules ] || npm ci --silent

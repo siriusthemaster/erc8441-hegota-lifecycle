@@ -221,10 +221,10 @@ index 0000000..c069d75
 +	stop
 diff --git a/cmd/pqsab/c002.go b/cmd/pqsab/c002.go
 new file mode 100644
-index 0000000..03f8607
+index 0000000..ba3a117
 --- /dev/null
 +++ b/cmd/pqsab/c002.go
-@@ -0,0 +1,410 @@
+@@ -0,0 +1,416 @@
 +// MODE_AND and the sponsored layout of the draft ERC "PQ Stealth Account Bootstrap"
 +// (command `run2`). The paymaster is built from the EIP-8141 reference sources
 +// assets/eip-8141/CanonicalPaymaster.sol and CanonicalPaymasterPay.yul at EIPs commit
@@ -346,11 +346,12 @@ index 0000000..03f8607
 +	verifyGas   uint64
 +	payGas      uint64
 +	sink        common.Address
-+	nonce       uint64 // nonce of the output; 0 unless the account was deployed before
-+	noDeploy    bool   // the account has code already: leave the deploy frame out
-+	batch       []byte // user_op batch to send instead of the ETH sweep to sink
-+	userOpGas   uint64 // user_op execution limit, 0: USEROP_GAS or 60,000
-+	userOpState uint64 // user_op state limit
++	nonce       uint64         // nonce of the output; 0 unless the account was deployed before
++	noDeploy    bool           // the account has code already: leave the deploy frame out
++	batch       []byte         // user_op batch to send instead of the ETH sweep to sink
++	userOpGas   uint64         // user_op execution limit, 0: USEROP_GAS or 60,000
++	userOpState uint64         // user_op state limit
++	postOp      *txtypes.Frame // optional post_op frame after the user_op
 +}
 +
 +// spend builds and signs a first spend. Self paid: proof(s), deploy, self_verify, user_op.
@@ -403,6 +404,11 @@ index 0000000..03f8607
 +
 +		frames = append(frames, txtypes.UserOpFrame(nil, nil, batch, txtypes.FrameLimits{Execution: userOpGas, State: opt.userOpState}))
 +		kinds = append(kinds, "user_op")
++
++		if opt.postOp != nil {
++			frames = append(frames, opt.postOp.Copy())
++			kinds = append(kinds, "post_op")
++		}
 +
 +		tx := txtypes.NewFrameTx(uint256.MustFromBig(r.chainID), o.Address, opt.nonce, r.fees(), frames)
 +		if err := tx.DeriveMaxFee(); err != nil {
@@ -1491,12 +1497,338 @@ index 0000000..b1f5660
 +	r.flush()
 +	logf("report: %s/report.md", r.dir)
 +}
+diff --git a/cmd/pqsab/c023.go b/cmd/pqsab/c023.go
+new file mode 100644
+index 0000000..575efd2
+--- /dev/null
++++ b/cmd/pqsab/c023.go
+@@ -0,0 +1,320 @@
++// Test case 3 of the draft ERC "PQ Stealth Account Bootstrap" (command `run7`): a sponsored
++// first spend of a token-only output through the paymaster of run2, with the sponsor
++// reimbursed from the sweep. The token is a plain devnet ERC-20 (sponsor/src/TestToken.sol)
++// minted to the funder, who is also the paymaster owner. Cases, one fresh output each:
++//
++//	sweep-only        user_op: token.transfer(sink, all)                        (control)
++//	reimburse-userop  user_op: token.transfer(sink, rest), token.transfer(owner, fee)
++//	reimburse-postop  user_op: token.transfer(sink, rest), token.approve(settler, fee);
++//	                  post_op (DEFAULT): settler.settle(token, output, owner, fee)
++//
++// The reimbursement is the transaction's fee budget (max_fee in wei) counted 1:1 in token
++// units; the rate is an assumption of the test. At the end the owner requests a withdrawal
++// of the paymaster balance; the reference contract releases it after 12 hours, so the
++// execution is left to `pqsab withdraw`.
++package main
++
++import (
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"math/big"
++	"os"
++	"strconv"
++	"strings"
++	"time"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/common/hexutil"
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/crypto"
++
++	"github.com/ethpandaops/spamoor/txtypes"
++)
++
++func selector(sig string) []byte { return crypto.Keccak256([]byte(sig))[:4] }
++
++func abiCall(sig string, words ...[]byte) []byte {
++	data := selector(sig)
++	for _, w := range words {
++		data = append(data, common.LeftPadBytes(w, 32)...)
++	}
++
++	return data
++}
++
++func artifactCode(path string) []byte {
++	body, err := os.ReadFile(path)
++	if err != nil {
++		fatal("read %s (run forge build --root sponsor): %v", path, err)
++	}
++
++	var art struct {
++		Bytecode struct {
++			Object string `json:"object"`
++		} `json:"bytecode"`
++	}
++
++	if err := json.Unmarshal(body, &art); err != nil {
++		fatal("artifact %s: %v", path, err)
++	}
++
++	return common.FromHex(art.Bytecode.Object)
++}
++
++// ethCall returns the answer of a read-only call.
++func ethCall(to common.Address, data []byte) ([]byte, error) {
++	return ethCallFrom(common.Address{}, to, data)
++}
++
++// ethCallFrom is ethCall with a sender; a revert comes back as an error with its data.
++func ethCallFrom(from, to common.Address, data []byte) ([]byte, error) {
++	res, raw, err := call("eth_call", map[string]string{"from": from.Hex(), "to": to.Hex(), "data": hexutil.Encode(data)}, "latest")
++	if err != nil {
++		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(string(raw)))
++	}
++
++	var s string
++	_ = json.Unmarshal(res, &s)
++
++	return common.FromHex(s), nil
++}
++
++func tokenBalance(token, who common.Address) *big.Int {
++	out, err := ethCall(token, abiCall("balanceOf(address)", who.Bytes()))
++	if err != nil {
++		fatal("balanceOf: %v", err)
++	}
++
++	return new(big.Int).SetBytes(out)
++}
++
++// sendCall sends a type 2 call from the funder and waits for its receipt.
++func (r *runner) sendCall(caseName, label string, to common.Address, data []byte, gas uint64) *txRow {
++	tx := types.MustSignNewTx(r.funderKey, types.LatestSignerForChainID(r.chainID), &types.DynamicFeeTx{
++		ChainID: r.chainID, Nonce: r.nonce, GasTipCap: r.tipCap, GasFeeCap: r.feeCap, Gas: gas, To: &to, Data: data,
++	})
++
++	raw, err := tx.MarshalBinary()
++	if err != nil {
++		fatal("encode: %v", err)
++	}
++
++	row := &txRow{Case: caseName, Label: label, Type: "0x2", Sender: r.funder.Hex(), Hash: tx.Hash().Hex(), Link: explorer + "/tx/" + tx.Hash().Hex()}
++	r.rep.Txs = append(r.rep.Txs, row)
++
++	_, answer, err := call("eth_sendRawTransaction", hexutil.Encode(raw))
++	row.SendAnswer = strings.TrimSpace(string(answer))
++
++	if err != nil && !strings.Contains(err.Error(), "known") {
++		fatal("%s %s: %v", caseName, label, err)
++	}
++
++	receipt := waitReceipt(tx.Hash(), hexutil.Encode(raw), 5*time.Minute)
++	if receipt == nil {
++		fatal("%s %s: no receipt for %s", caseName, label, row.Hash)
++	}
++
++	r.save("receipts/"+row.Hash+".json", append(receipt, '\n'))
++
++	var decoded struct {
++		Status  string `json:"status"`
++		GasUsed string `json:"gasUsed"`
++		Block   string `json:"blockNumber"`
++	}
++
++	_ = json.Unmarshal(receipt, &decoded)
++	row.Included = true
++	row.TopStatus = decoded.Status
++	row.GasUsed, _ = strconv.ParseUint(strings.TrimPrefix(decoded.GasUsed, "0x"), 16, 64)
++	row.Block, _ = strconv.ParseUint(strings.TrimPrefix(decoded.Block, "0x"), 16, 64)
++	r.nonce++
++
++	logf("%-12s %-22s gas %9d  %s", caseName, label, row.GasUsed, row.Hash)
++	r.flush()
++
++	if decoded.Status != "0x1" {
++		fatal("%s %s failed: %s", caseName, label, receipt)
++	}
++
++	return row
++}
++
++// paymasterOf checks that addr runs the reference paymaster build with the funder as owner.
++func (r *runner) paymasterOf(addr common.Address) bool {
++	out, err := ethCall(addr, selector("owner()"))
++	if err != nil || len(out) < 32 {
++		return false
++	}
++
++	return common.BytesToAddress(out) == r.funder && len(codeOf(addr)) > 0
++}
++
++func cmdRun7() {
++	r := newRunner("-pqsab-sponsor-reimburse")
++
++	paymaster := common.HexToAddress(env("PAYMASTER", "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69")) // run2, 16 Dec
++	if !r.paymasterOf(paymaster) {
++		fatal("paymaster %s has no code or another owner; set PAYMASTER to a reference paymaster owned by the funder", paymaster.Hex())
++	}
++
++	pmStart := balanceOf(paymaster)
++	r.rep.Outputs["paymaster"] = paymaster.Hex()
++	r.info("paymaster %s (run2 build, owner = funder) holds %s wei at the start", paymaster.Hex(), pmStart)
++
++	if pmStart.Cmp(big.NewInt(50_000_000_000_000_000)) < 0 {
++		fatal("paymaster balance %s is too low for three sponsored spends", pmStart)
++	}
++
++	codeState := uint64(r.rep.RuntimeBytes) * txtypes.CostPerStateByte
++	accountState := uint64(txtypes.StateBytesPerNewAccount * txtypes.CostPerStateByte)
++
++	// Token and settler.
++	supply := new(big.Int).Mul(big.NewInt(1_000_000), big.NewInt(1e18))
++	tokenInit := append(artifactCode(env("TOKEN_ARTIFACT", "sponsor/out/TestToken.sol/TestToken.json")), common.LeftPadBytes(supply.Bytes(), 32)...)
++	token, _ := r.create("setup", "deploy-test-token", tokenInit, new(big.Int), envUint("TOKEN_GAS", 4_000_000))
++	settler, _ := r.create("setup", "deploy-settler", artifactCode(env("SETTLER_ARTIFACT", "sponsor/out/Settler.sol/Settler.json")), new(big.Int), envUint("SETTLER_GAS", 2_000_000))
++	r.rep.Outputs["token"] = token.Hex()
++	r.rep.Outputs["settler"] = settler.Hex()
++	r.check(tokenBalance(token, r.funder).Cmp(supply) == 0, "token %s minted %s units to the funder; settler %s has code", token.Hex(), supply, settler.Hex())
++
++	amount := new(big.Int).Mul(big.NewInt(100), big.NewInt(1e18)) // per output
++
++	base := spendOpts{
++		deployGas: envUint("DEPLOY_GAS", 16_288), deployState: codeState + accountState,
++		verifyGas: envUint("VERIFY_GAS", 6_000), payGas: envUint("PAY_GAS", 30_000),
++		paymaster: &paymaster, userOpGas: envUint("SPONSOR_USEROP_GAS", 120_000), userOpState: envUint("SPONSOR_USEROP_STATE", 250_000),
++	}
++
++	type built struct {
++		batch  []byte
++		postOp *txtypes.Frame
++	}
++
++	runCase := func(name string, layout func(o *output, sink common.Address, fee *big.Int) built) {
++		o := newOutput(name, r.secrets)
++		r.rep.Outputs[name] = o.Address.Hex()
++
++		sinkKey, _ := crypto.GenerateKey()
++		sink := crypto.PubkeyToAddress(sinkKey.PublicKey) // fresh, never used again
++		r.rep.Outputs[name+"-sink"] = sink.Hex()
++
++		r.sendCall(name, "token-to-output", token, abiCall("transfer(address,uint256)", o.Address.Bytes(), amount.Bytes()), 300_000)
++		r.check(balanceOf(o.Address).Sign() == 0 && nonceOf(o.Address) == 0 && len(codeOf(o.Address)) == 0 && tokenBalance(token, o.Address).Cmp(amount) == 0,
++			"%s: output %s holds %s token units and no ETH, no code, nonce 0 (token-only)", name, o.Address.Hex(), amount)
++
++		// Price with a fee of 32 non-zero bytes, then use that budget as the fee: no smaller
++		// fee can raise the budget.
++		opt := base
++		probeFee := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
++		b := layout(o, sink, probeFee)
++		opt.batch, opt.postOp = b.batch, b.postOp
++		probe, _ := r.spend(o, opt)
++		fee := probe.Fees.MaxFee.ToBig()
++
++		b = layout(o, sink, fee)
++		opt.batch, opt.postOp = b.batch, b.postOp
++		tx, kinds := r.spend(o, opt)
++
++		if tx.Fees.MaxFee.ToBig().Cmp(fee) > 0 {
++			fatal("%s: fee budget grew after pricing", name)
++		}
++
++		pmBefore, ownerBefore := balanceOf(paymaster), tokenBalance(token, r.funder)
++		row := r.sendFrameTx(name, "sponsored-spend", tx, kinds, 5*time.Minute)
++		r.check(row.framesOK(), "%s: sponsored first spend %v included with all frame statuses 1", name, kinds)
++
++		if !row.Included {
++			return
++		}
++
++		paid := new(big.Int).Sub(pmBefore, balanceOf(paymaster))
++		gotOwner := new(big.Int).Sub(tokenBalance(token, r.funder), ownerBefore)
++		r.check(strings.EqualFold(receiptPayer(row.Hash, r.dir), paymaster.Hex()), "%s: receipt payer is the paymaster", name)
++		r.check(bytes.Equal(codeOf(o.Address), o.Runtime), "%s: code at the output equals the expected runtime code", name)
++		r.check(tokenBalance(token, o.Address).Sign() == 0, "%s: output token balance 0 afterwards, sink holds %s", name, tokenBalance(token, sink))
++		r.info("%s: paymaster paid %s wei (fee budget %s wei); owner received %s token units; prefix execution %d / %d, prefix state limit %d",
++			name, paid, fee, gotOwner, row.PrefixUsed, row.PrefixExec, row.PrefixSt)
++
++		if name != "sweep-only" {
++			r.check(gotOwner.Cmp(fee) == 0 && paid.Cmp(fee) <= 0, "%s: owner reimbursed %s token units = fee budget, at least the %s wei the paymaster paid (1:1 rate)", name, gotOwner, paid)
++		}
++	}
++
++	transferTo := func(to common.Address, v *big.Int) []byte {
++		return batchEntry(token, new(big.Int), abiCall("transfer(address,uint256)", to.Bytes(), v.Bytes()))
++	}
++
++	runCase("sweep-only", func(o *output, sink common.Address, _ *big.Int) built {
++		return built{batch: transferTo(sink, amount)}
++	})
++
++	runCase("reimburse-userop", func(o *output, sink common.Address, fee *big.Int) built {
++		rest := new(big.Int).Sub(amount, fee)
++		return built{batch: append(transferTo(sink, rest), transferTo(r.funder, fee)...)}
++	})
++
++	runCase("reimburse-postop", func(o *output, sink common.Address, fee *big.Int) built {
++		rest := new(big.Int).Sub(amount, fee)
++		approve := batchEntry(token, new(big.Int), abiCall("approve(address,uint256)", settler.Bytes(), fee.Bytes()))
++		settle := abiCall("settle(address,address,address,uint256)", token.Bytes(), o.Address.Bytes(), r.funder.Bytes(), fee.Bytes())
++
++		return built{
++			batch:  append(transferTo(sink, rest), approve...),
++			postOp: txtypes.PostOpFrame(settler, settle, txtypes.FrameLimits{Execution: envUint("POSTOP_GAS", 100_000), State: envUint("POSTOP_STATE", 100_000)}),
++		}
++	})
++
++	// Paymaster path: the owner requests a withdrawal of what is left (see cmdWithdraw).
++	r.requestWithdrawal(paymaster)
++
++	r.flush()
++	logf("report: %s/report.md", r.dir)
++}
++
++// requestWithdrawal asks for the whole paymaster balance to go back to the funder. The call
++// writes three new storage slots (EIP-8037 state gas 3 x 64 x 1,530 = 293,760).
++func (r *runner) requestWithdrawal(paymaster common.Address) {
++	left := balanceOf(paymaster)
++	r.sendCall("paymaster", "request-withdrawal", paymaster, abiCall("requestWithdrawal(address,uint256)", r.funder.Bytes(), left.Bytes()), envUint("WITHDRAW_GAS", 500_000))
++
++	readyAt, _ := ethCall(paymaster, selector("pendingWithdrawalReadyAt()"))
++	ready := new(big.Int).SetBytes(readyAt).Int64()
++	r.info("paymaster: withdrawal of %s wei to the funder requested, ready at unix %d (%s UTC); run `pqsab withdraw` after that", left, ready, time.Unix(ready, 0).UTC().Format(time.RFC3339))
++
++	_, err := ethCallFrom(r.funder, paymaster, selector("executeWithdrawal()"))
++	r.info("paymaster: executeWithdrawal now (eth_call from the owner) answers: %v; WithdrawalNotReady() is 0x%x", err, selector("WithdrawalNotReady()"))
++	r.flush()
++}
++
++// cmdWithdraw requests a withdrawal of the paymaster balance when none is pending, and
++// executes the pending one once its 12 hour delay has passed.
++func cmdWithdraw() {
++	r := newRunner("-pqsab-withdraw")
++	paymaster := common.HexToAddress(env("PAYMASTER", "0x912e15fdfdFBE4FA63c231D315d84489D57cAb69"))
++
++	if !r.paymasterOf(paymaster) {
++		fatal("paymaster %s has no code or another owner", paymaster.Hex())
++	}
++
++	readyAt, err := ethCall(paymaster, selector("pendingWithdrawalReadyAt()"))
++	if err != nil {
++		fatal("read: %v", err)
++	}
++
++	ready := new(big.Int).SetBytes(readyAt).Int64()
++	if ready == 0 {
++		r.requestWithdrawal(paymaster)
++		logf("report: %s/report.md", r.dir)
++
++		return
++	}
++
++	if now := time.Now().Unix(); now < ready+30 {
++		fatal("withdrawal is ready at unix %d (%s UTC), %d s from now", ready, time.Unix(ready, 0).UTC().Format(time.RFC3339), ready-now)
++	}
++
++	before := balanceOf(r.funder)
++	r.sendCall("paymaster", "execute-withdrawal", paymaster, selector("executeWithdrawal()"), envUint("WITHDRAW_GAS", 500_000))
++	fmt.Printf("funder balance %s -> %s wei, paymaster holds %s wei; report in %s\n", before, balanceOf(r.funder), balanceOf(paymaster), r.dir)
++}
 diff --git a/cmd/pqsab/main.go b/cmd/pqsab/main.go
 new file mode 100644
-index 0000000..b9967d7
+index 0000000..94befe2
 --- /dev/null
 +++ b/cmd/pqsab/main.go
-@@ -0,0 +1,1022 @@
+@@ -0,0 +1,1026 @@
 +// pqsab measures the deploy frame of the draft ERC "PQ Stealth Account Bootstrap" first
 +// spend on a devnet that runs EIP-8141 frame transactions (hegota-devnet-0).
 +//
@@ -2515,8 +2847,12 @@ index 0000000..b9967d7
 +		cmdRun5()
 +	case len(os.Args) == 2 && os.Args[1] == "run6":
 +		cmdRun6()
++	case len(os.Args) == 2 && os.Args[1] == "run7":
++		cmdRun7()
++	case len(os.Args) == 2 && os.Args[1] == "withdraw":
++		cmdWithdraw()
 +	default:
-+		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6")
++		fatal("usage: pqsab keys | initcode | run | run2 | run3 | run4 | run5 | run6 | run7 | withdraw")
 +	}
 +}
 diff --git a/cmd/pqsab/payhelper.creation.hex b/cmd/pqsab/payhelper.creation.hex

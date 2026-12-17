@@ -32,6 +32,8 @@ Layouts sent:
 ./run.sh pqsab-and-sponsored   # MODE_AND and sponsored cases, writes runs/<id>-pqsab-and-sponsored/
 ./run.sh pqsab-third-party     # spend after a third party deploy (M6), writes runs/<id>-pqsab-third-party/
 ./run.sh pqsab-b2              # PQ account pays PQ account (B2) with B0 and B1 controls, writes runs/<id>-pqsab-b2/
+./run.sh pqsab-sponsor-reimburse  # draft test case 3, sponsored token-only first spend with reimbursement
+./run.sh pqsab-withdraw        # request the paymaster withdrawal, or execute it after the 12 hour delay
 ./run.sh vouch-frames          # EIP-8151 TSTORE vouch across frames of a frame transaction, writes runs/<id>-vouch-frames/
 ```
 
@@ -47,6 +49,8 @@ Each run folder holds `report.md`, `report.json`, `receipts/`, `txs/` (signed tr
 | `runs/20261216T211158Z-pqsab-third-party` | `./run.sh pqsab-third-party` (M6) | 21:11:59 | 17319 to 17338 | 14 PASS, 0 FAIL |
 | `runs/20261217T112553Z-pqsab-b2` | `./run.sh pqsab-b2` (B2, 17 Dec) | 11:25:53 | 21574 to 21591 | 24 PASS, 0 FAIL |
 | `runs/20261217T113317Z-vouch-frames` | `./run.sh vouch-frames` (17 Dec) | 11:33:17 | 21611 to 21617 | 10 PASS, 0 FAIL |
+| `runs/20261217T113910Z-pqsab-sponsor-reimburse` | `./run.sh pqsab-sponsor-reimburse` (17 Dec) | 11:39:10 | 21641 to 21682 | 18 PASS, 0 FAIL; stopped at the last step (withdrawal request out of gas) |
+| `runs/20261217T115013Z-pqsab-withdraw` | `./run.sh pqsab-withdraw` (17 Dec) | 11:50:13 | 21696 | withdrawal requested |
 
 `runs/20261217T113255Z-vouch-frames` stopped at its first step: the fixture deploy ran out of gas with a 3,000,000 limit (its 3,359 bytes of code need about 5.1M state gas), tx `0x93b10e9d88ee7dc075d43b7d465341038dd65033f97c9c44b507c3934b32afee`, status 0. It is kept and not used.
 
@@ -156,7 +160,7 @@ Frames of the owner spend, the same in all four, every status 1:
 - **Canonical status of the paymaster is not shown.** Nodes recognise canonical paymaster instances by exact runtime code. The run deployed a build of the reference sources and its sends were accepted and included. Whether the nodes classified that instance as canonical cannot be seen from outside.
 - **The state gas cap observation is one transaction.** One sponsored send with a 529,380 prefix state limit was included. Which client built that block is not recorded.
 - **Sponsored inclusion was slower.** About 260 s, 60 s and 70 s after the send, against about 13 s for self paid sends. Three samples, no cause established.
-- **Not measured:** reimbursement of the sponsor from the swept value (the outputs held no token), a `post_op` frame, the paymaster withdrawal path, any account other than this build, any network other than hegota-devnet-0.
+- **Not measured** in these runs: reimbursement of the sponsor from the swept value, a `post_op` frame, the paymaster withdrawal path (measured on 17 December, section 13, except the withdrawal execution); any account other than this build, any network other than hegota-devnet-0.
 - **The third party is the funder of the same tool.** The factory call does not depend on the caller, but no independent party took part. M6 covers only a spend without the `deploy` frame, self paid, in `MODE_PQ`, sent after the deploy was visible through the RPC.
 - **Sample size.** Two runs of the deploy frame cases about two hours apart on one day, one run of the `MODE_AND` and sponsored cases, one run of M6 with three repeats of the funded case and one of the empty case. The devnet pins EIP-8141 at EIPs commit `2a8d5a46`; limits and receipt formats can change with the next devnet.
 
@@ -226,3 +230,51 @@ Frame transactions of the funder EOA: `proof` (secp256k1, 3,100), `self_verify` 
 | no-vouch control (frame 2 only, `run(NONE)`), block 21617, `0x89323eebfd488312759295d5b111bfab59dff191016ead7aa37786f685ed0279` | 42,016 | empty, empty; 17,741 | |
 
 The devnet discards transient storage between frames, inside an atomic batch too, as EIP-8141 specifies. A TSTORE vouch is only good for an `ecRecover` in the same frame. This replaces the PAPER cross-frame row of the TSTORE rule in `vouch/README.md`. The VOUCH precompile row (PR 12949, "still set") stays PAPER; the devnet does not implement it.
+
+## 13. Sponsored first spend of a token-only output with the sponsor reimbursed (devnet, 17 December 2026)
+
+Test case 3 of the draft: "Sponsored first spend with the canonical paymaster and a token-only output. Expected: included, paymaster reimbursed from the sweep." Run `runs/20261217T113910Z-pqsab-sponsor-reimburse`, command `./run.sh pqsab-sponsor-reimburse` (`pqsab run7`), 18 PASS, 0 FAIL.
+
+Setup (devnet): test token `0x231D235f487c368D2492F9d461AA6f44e9DA1bf3` (`sponsor/src/TestToken.sol`, plain ERC-20, 2,363,654 gas, `0x2087b28a22b20d13e7f0f8d965e842e8bfa6114fc1b7f0ffd493b09f45fe7ee9`), settler `0x5F8Ae8625b2260c4CDCa3Eb0311e524Dd749da7F` (`sponsor/src/Settler.sol`, 894,587 gas, `0xddc3d061d727ab10e9c56c9c10e8e694b9a815dafde87b8bbd2ef9fd7ac54ce9`). Paymaster: the reference build of section 7, `0x912e15fdfdFBE4FA63c231D315d84489D57cAb69`, owner the funder, 0.2975 ETH devnet at the start. Each output received 100 token units from the funder (140,718 gas each) and held no ETH, no code and nonce 0 before its spend. Each output's tokens go to a fresh sink address.
+
+The reimbursement is the transaction's fee budget (`max_fee`, in wei) counted 1:1 in token units, fixed before signing. The rate is an assumption of the test; the token has no price.
+
+| case | `user_op` batch | `post_op` | block | gas used | tx |
+|---|---|---|---:|---:|---|
+| sweep-only (control) | `transfer(sink, 100)` | | 21663 | 1,056,196 | `0xc55f05e1ce1a3e63e2484fda755be26fe937934fa10f9aa674f845d1b3bf0c30` |
+| reimburse-userop | `transfer(sink, 100 - fee)`, `transfer(owner, fee)` | | 21677 | 1,066,052 | `0x09ac71f7ebe417ca904439c2ae0c57ab9c2f1d908598f9b37d040becbe3818d8` |
+| reimburse-postop | `transfer(sink, 100 - fee)`, `approve(settler, fee)` | `settler.settle(token, A, owner, fee)` (`DEFAULT`) | 21681 | 1,076,868 | `0xe9ea161a1b853ad418f9445597e274ee033c3eb48db682e24edc6387180f9d6c` |
+
+Frames (devnet, every status 1, the receipt names the paymaster as payer in all three):
+
+| frame | sweep-only | reimburse-userop | reimburse-postop |
+|---|---:|---:|---:|
+| `proof` (leanSPHINCS) | 21,300 | 21,300 | 21,300 |
+| `proof` of the sponsor (secp256k1) | 3,100 | 3,100 | 3,100 |
+| `deploy`, execution / state | 15,310 / 529,380 | 15,310 / 529,380 | 15,310 / 529,380 |
+| `only_verify` | 389 | 389 | 389 |
+| `pay` | 8,604 | 8,604 | 8,604 |
+| `user_op`, execution / state | 30,467 / 97,920 | 45,855 / 97,920 | 45,220 / 97,920 |
+| `post_op`, execution / state | | | 22,132 / 0 |
+| prefix execution used / limit | 48,703 / 76,688 | 48,703 / 76,688 | 48,703 / 76,688 |
+
+Paymaster and owner (devnet balances read by the tool):
+
+| case | paymaster paid (wei) | fee budget = reimbursement (token units) | owner received (token units) |
+|---|---:|---:|---:|
+| sweep-only | 1,056,196,007,393,372 | (12,082,760,000,000,000, not reimbursed) | 0 |
+| reimburse-userop | 1,066,052,007,462,364 | 12,181,320,000,000,000 | 12,181,320,000,000,000 |
+| reimburse-postop | 1,076,868,007,538,076 | 13,289,480,000,000,000 | 13,289,480,000,000,000 |
+
+Reading (PAPER, from the receipts and the EIP-8141 formulas the tool prints):
+
+- Every case pays calldata floor plus state gas: 428,896 + 529,380 + 97,920 = 1,056,196; 438,752 + 529,380 + 97,920 = 1,066,052; 449,568 + 529,380 + 97,920 = 1,076,868. The standard side (intrinsic plus execution) is below the floor in all three.
+- So the reimbursement costs only its calldata: +9,856 gas in the `user_op` (one more 152 byte batch entry), +20,672 with the `post_op` (the 132 bytes of `settle` data plus the frame). The extra execution gas, 15,388 in the `user_op` and 14,753 + 22,132 for approve plus `post_op`, stays under the floor and costs nothing here.
+- 97,920 is one new storage slot (64 x 1,530), the sink's token balance. The approval slot of the `post_op` case was charged in the `user_op` and given back when `settle` cleared it, so the `post_op` shows 0 state gas and the `user_op` 97,920, as EIP-8141 describes for later frames that refill an earlier frame's state gas.
+- The reimbursement is fixed before inclusion, so it equals the fee budget at the 10 gwei fee cap, about 11.4 to 12.3 times what the paymaster paid at an effective price of about 1 gwei. Neither the `user_op` nor the `post_op` can read the final gas of the transaction, so an exact reimbursement needs a quote or a cap in the signed data.
+- The prefix state limit is 529,380, above `MAX_VERIFY_STATE_GAS` (500,000), and all three were included, as in section 7. The devnet still did not enforce that cap for these transactions.
+- Sponsored sends were included 229 s, 152 s and 39 s after the send (tool log), the slower inclusion seen in section 7.
+
+Paymaster withdrawal (devnet): the request in this run ran out of gas at a 200,000 limit (`0x2f41adef0aa2c064c9b5727d58411549d7d3a6a5d7f21542e104eb170c19b57f`, status 0): it writes three new storage slots, 3 x 64 x 1,530 = 293,760 state gas. The tool now uses 500,000. `./run.sh pqsab-withdraw` then requested the withdrawal of 294,302,215,960,115,512 wei to the funder: 350,236 gas, block 21696, `0x945b9ca2ca9c795d975886842d42cb76d4c7f869dcd0fe3dd017c8ffadf7f580`, run `runs/20261217T115013Z-pqsab-withdraw`. It is ready at unix 1797551424 (2026-12-17 23:50:24 UTC); before that `executeWithdrawal` from the owner reverts with `WithdrawalNotReady()` (`0x0f2ca6e7`, eth_call). The execution is not measured yet.
+
+Limits: one run, one output per case; the token and the settler are measurement fixtures (the settler lets anyone settle an approval given to it); the 1:1 rate is an assumption; the paymaster is the unconfirmed reference build of section 7.

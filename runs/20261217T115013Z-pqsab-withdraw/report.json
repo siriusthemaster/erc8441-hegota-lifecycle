@@ -1,0 +1,34 @@
+{
+  "runId": "20261217T115013Z",
+  "chainId": 705632405,
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "web3ClientVersion": "erigon/3.10.0-dev-5b0d880c/linux-amd64/go1.27.5",
+  "startedUTC": "2026-12-17T11:50:13Z",
+  "funder": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+  "factory": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+  "initcodeBytes": 237,
+  "runtimeBytes": 226,
+  "accountInitcodePrefixKeccak": "0xc0037922731a9050799ff10c8a2212eea06fe86620c6ed2a1be1954c92d19f28",
+  "feeCapWei": "10000000000",
+  "tipCapWei": "1000000000",
+  "outputs": {},
+  "txs": [
+    {
+      "case": "paymaster",
+      "label": "request-withdrawal",
+      "type": "0x2",
+      "sender": "0xcA9e069b0CbDd9243D7A6f759f7A6b56436A3e8B",
+      "hash": "0x945b9ca2ca9c795d975886842d42cb76d4c7f869dcd0fe3dd017c8ffadf7f580",
+      "link": "https://dora.hegota-devnet-0.ethpandaops.io/tx/0x945b9ca2ca9c795d975886842d42cb76d4c7f869dcd0fe3dd017c8ffadf7f580",
+      "included": true,
+      "block": 21696,
+      "gasUsed": 350236,
+      "topLevelStatus": "0x1",
+      "sendAnswer": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x945b9ca2ca9c795d975886842d42cb76d4c7f869dcd0fe3dd017c8ffadf7f580\"}"
+    }
+  ],
+  "checks": [
+    "INFO paymaster: withdrawal of 294302215960115512 wei to the funder requested, ready at unix 1797551424 (2026-12-17T23:50:24Z UTC); run `pqsab withdraw` after that",
+    "INFO paymaster: executeWithdrawal now (eth_call without a sender) answers: rpc error 3: execution reverted"
+  ]
+}
