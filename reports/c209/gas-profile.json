@@ -1,0 +1,72 @@
+{
+  "task": "C-209",
+  "chainId": 705632405,
+  "computed": [
+    {
+      "name": "SET_KEY leanSPHINCS 40B",
+      "bytes": 61,
+      "tokens": 190,
+      "calldataGasEip2028": 760,
+      "calldataFloorGasEip7623": 1900,
+      "label": "COMPUTED from calldata, not an execution measurement"
+    },
+    {
+      "name": "SET_DELEGATE",
+      "bytes": 21,
+      "tokens": 81,
+      "calldataGasEip2028": 324,
+      "calldataFloorGasEip7623": 810,
+      "label": "COMPUTED from calldata, not an execution measurement"
+    },
+    {
+      "name": "VOUCH",
+      "bytes": 65,
+      "tokens": 260,
+      "calldataGasEip2028": 1040,
+      "calldataFloorGasEip7623": 2600,
+      "label": "COMPUTED from calldata, not an execution measurement"
+    }
+  ],
+  "recordedDevnet0": {
+    "label": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json; self-paid frame txs, no sponsor was used on chain",
+    "runId": "20261214T190033Z",
+    "migrationGas": [
+      178040,
+      178040,
+      178040
+    ],
+    "frameTransferGas": [
+      385184,
+      385184,
+      385184
+    ],
+    "sweepGas": [
+      568976,
+      568976,
+      568976
+    ],
+    "frameGasPerTx": [
+      {
+        "tx": "0x0e1953de704d025c51ddae18ce9b8cd4d3d7ee96368d3140e941c07725a4d262",
+        "frameGas": [
+          21300,
+          5293,
+          3000
+        ],
+        "payer": "0xbcffcd8cfd3c38f7c39d189a5e66926366316502"
+      },
+      {
+        "tx": "0xf8f6bd078283af259f0e0602044e06b81b53d0bcc944fc4a873da8d33f4aff80",
+        "frameGas": [
+          21300,
+          5293,
+          3000
+        ],
+        "payer": "0xbcffcd8cfd3c38f7c39d189a5e66926366316502"
+      }
+    ]
+  },
+  "sponsoredSweep": {
+    "label": "NEOVERENÉ: sponsored sweep was not run on chain; only the offline accounting model is tested"
+  }
+}
