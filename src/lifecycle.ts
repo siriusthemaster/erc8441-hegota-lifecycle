@@ -11,6 +11,15 @@ import {
 } from 'viem';
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts';
 import {
+  DEFAULT_ACCOUNT,
+  DEFAULT_ACCOUNT_DELEGATION,
+  KEY_SLOT,
+  LEANSPHINCS_VERIFIER,
+  isDefaultKeyedAccountCode,
+  keySlotAt,
+  unpackKeySlots,
+} from './hegota-devnet1.ts';
+import {
   ANNOUNCER, REGISTRY, SCHEME_ID, deriveKeys, generateStealthAddress, encodeAnnounce, encodeRegisterKeys,
   encodeStealthMetaAddressOf, decodeStealthMetaAddressResult, decodeAnnouncementLog, bindScanner,
   scanAnnouncement, spendKey, decodeMetaAddress, encodeMetaAddress, nativeTransferMetadata, discoveryPrivacy,
@@ -155,7 +164,7 @@ if (cmd === 'pay') {
 
 if (cmd === 'verify') {
   const pay = JSON.parse(readFileSync(RUN_DIR + '/pay.json', 'utf8'));
-  const template = (process.env.TEMPLATE ?? '').toLowerCase();
+  const template = (process.env.TEMPLATE ?? DEFAULT_ACCOUNT).toLowerCase();
   const rows: Step[] = [...pay.steps];
   const results = [];
   const rawReceipt = async (h: string) => pub.request({ method: 'eth_getTransactionReceipt', params: [h] } as never) as Promise<Record<string, any>>;
@@ -163,9 +172,39 @@ if (cmd === 'verify') {
     const pq = JSON.parse(readFileSync(RUN_DIR + '/pq-' + a.index + '.json', 'utf8'));
     const addr = a.stealthAddress as Hex;
     const code = ((await pub.getCode({ address: addr })) ?? '0x').toLowerCase();
-    const slot0 = (await pub.getStorageAt({ address: addr, slot: '0x0' })) ?? '0x';
+    const keyWord0 = ((await pub.getStorageAt({ address: addr, slot: keySlotAt(0) })) ?? ('0x' + '00'.repeat(32))) as Hex;
+    const keyWord1 = ((await pub.getStorageAt({ address: addr, slot: keySlotAt(1) })) ?? ('0x' + '00'.repeat(32))) as Hex;
     const expectedCode = '0xef0101' + template.replace(/^0x/, '');
-    const r: Record<string, any> = { index: a.index, stealthAddress: addr, code, codeIsEcdsaDisabledDelegation: code.startsWith('0xef0101'), codeMatchesTemplate: !!template && code === expectedCode, slot0, keccakPkFromRecipientSeed: pq.leanpk.keccakPk, slot0MatchesRecipientDerivedKey: slot0.toLowerCase() === pq.leanpk.keccakPk.toLowerCase() };
+    let unpackedKey: { verifier: Hex; key: Hex } | null = null;
+    try {
+      const kByte = parseInt(keyWord0.slice(42, 44), 16);
+      if (kByte > 43 && kByte <= 64) {
+        const keyWord2 = ((await pub.getStorageAt({ address: addr, slot: keySlotAt(2) })) ?? ('0x' + '00'.repeat(32))) as Hex;
+        unpackedKey = unpackKeySlots([keyWord0, keyWord1, keyWord2]);
+      } else {
+        unpackedKey = unpackKeySlots([keyWord0, keyWord1]);
+      }
+    } catch {
+      unpackedKey = null;
+    }
+    const expectedPk = (pq.leanpk?.pk ?? '').toLowerCase();
+    const keySlotMatches = !!unpackedKey
+      && unpackedKey.verifier.toLowerCase() === LEANSPHINCS_VERIFIER.toLowerCase()
+      && (expectedPk ? unpackedKey.key.toLowerCase() === expectedPk : unpackedKey.key.length === 82);
+    const r: Record<string, any> = {
+      index: a.index,
+      stealthAddress: addr,
+      code,
+      codeIsEcdsaDisabledDelegation: code.startsWith('0xef0101'),
+      codeIsDefaultKeyedAccount: isDefaultKeyedAccountCode(code),
+      codeMatchesTemplate: !!template && code === expectedCode,
+      keySlot: KEY_SLOT,
+      keyWords: [keyWord0, keyWord1],
+      unpackedKey,
+      expectedPk: expectedPk || undefined,
+      slot0MatchesRecipientDerivedKey: keySlotMatches,
+      defaultAccountDelegation: DEFAULT_ACCOUNT_DELEGATION,
+    };
     const pqTxs: [string, string, string][] = [['migrate-' + a.index, pq.migrationTx, 'secp256k1 (ECDSA), EIP-7702 auth + SETSELFDELEGATE, the last ECDSA act of this address'], ...pq.frameTxs.map((h: string, j: number) => ['frame-' + a.index + '-' + j, h, 'leanSPHINCS PROOF frame (0x81a3)'] as [string, string, string])];
     if (pq.sweepTx) pqTxs.push(['sweep-' + a.index, pq.sweepTx, 'leanSPHINCS PROOF frame (0x81a3), balance to the recipient sink']);
     r.frameReceipts = [];
