@@ -159,3 +159,17 @@ index c648ce1..db16be3 100644
  	return true, nil
  }
  
+diff --git a/txtypes/frame_build.go b/txtypes/frame_build.go
+--- a/txtypes/frame_build.go
++++ b/txtypes/frame_build.go
+@@ -235,6 +235,10 @@
+ 	}
+ 
+ 	for _, frame := range frames {
++		if frame.Target == nil {
++			target := sender
++			frame.Target = &target
++		}
+ 		if frame.Value == nil {
+ 			frame.Value = new(uint256.Int)
+ 		}

@@ -58,7 +58,9 @@ func TestPQMeasurePublicAll(t *testing.T) {
 		for _, prefix := range []uint64{100_000, 300_000, 1_000_000 + fixed, 2_000_000} {
 			limit := prefix - fixed
 			slh := types.Frame{Mode: types.ModeProof, Target: &verifier, GasLimits: types.Limits{Execution: limit}, Value: new(uint256.Int), Data: input}
-			frames := []types.Frame{secp256k1ProofFrame(sender), slh, verifyFrame(types.ApproveExecutionAndPayment),
+			verify := verifyFrame(types.ApproveExecutionAndPayment)
+			verify.Target = &sender
+			frames := []types.Frame{secp256k1ProofFrame(sender), slh, verify,
 				{Mode: types.ModeSender, Target: &sink, GasLimits: types.Limits{Execution: 30_000}, Value: new(uint256.Int)}}
 			inner := &types.FrameTx{ChainID: uint256.MustFromBig(chainID), Sender: sender, Nonce: nonce, Frames: frames,
 				Fees: types.Fees{MaxPriorityFeePerGas: uint256.MustFromBig(tip)}}
