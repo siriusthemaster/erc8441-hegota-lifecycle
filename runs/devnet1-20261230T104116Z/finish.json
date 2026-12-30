@@ -1,0 +1,66 @@
+{
+  "sweep": "0x535d5421eaa23bb4fdf34432c8b33caa523e8e1a9ee8f7997edeb3a475864f5f",
+  "sweepStatus": "0x1",
+  "sweepGas": 347936,
+  "sweepBlock": 5915,
+  "frames": [
+    {
+      "status": "0x1",
+      "gasUsed": "0x5c30",
+      "executionGasUsed": "0x5c30",
+      "stateGasUsed": "0x0",
+      "logs": []
+    },
+    {
+      "status": "0x1",
+      "gasUsed": "0x10cc",
+      "executionGasUsed": "0x10cc",
+      "stateGasUsed": "0x0",
+      "logs": []
+    },
+    {
+      "status": "0x1",
+      "gasUsed": "0xbb8",
+      "executionGasUsed": "0xbb8",
+      "stateGasUsed": "0x0",
+      "logs": [
+        {
+          "removed": false,
+          "logIndex": "0xf4",
+          "transactionIndex": "0x6c",
+          "transactionHash": "0x535d5421eaa23bb4fdf34432c8b33caa523e8e1a9ee8f7997edeb3a475864f5f",
+          "blockHash": "0xe9464460ed03686d4dbde9f03dd897580cf3eba763b15fd46581652494496f4a",
+          "blockNumber": "0x171b",
+          "blockTimestamp": "0x6b34e070",
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "data": "0x00000000000000000000000000000000000000000000000002c2faf8defbc5f6",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000587b60daab3538d6b97e017086be4a54c983d302",
+            "0x0000000000000000000000002c9e5271b2496a7f6c70f07f373e58c52296b4aa"
+          ]
+        }
+      ]
+    }
+  ],
+  "plain": {
+    "rpcReturnedHash": true,
+    "tx": "0xeb3a3e95275acc649195c65b2dbfc7d9b2871396749dbc908e632885714c0adc",
+    "nonceBefore": 3,
+    "nonceAfter": 3,
+    "seen": true,
+    "accepted": true
+  },
+  "frame": {
+    "rpcReturnedHash": false,
+    "error": "Frame transaction validation-prefix simulation failed: validation prefix frame 1 failed",
+    "localHash": "0xac64cde17a4e4c97bcb75ee50a9fc22cc3dccebb22520b9912a637817dd31423",
+    "nonceBefore": 3,
+    "nonceAfter": 3,
+    "accepted": false
+  },
+  "sink": "0x2c9e5271B2496a7F6c70F07f373e58c52296B4AA",
+  "sinkBalanceWei": "199997280357598710",
+  "stealthLeftWei": "1249498110352",
+  "code": "0xef01010000000000000000000000000000000000008141"
+}

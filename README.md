@@ -76,6 +76,11 @@ Examples: migration https://dora.hegota-devnet-0.ethpandaops.io/tx/0x85d5f0fd03d
 - leanSPHINCS parameters follow the devnet spec (`lean-sphincs@e03316d`, leanVM `bindings-v0.23.0-beta.3`); the scheme is still under review upstream. This repo is a demo, not audited code.
 - The author is an independent ERC-8441 implementer, not the author of ERC-8441, EIP-8141 or EIP-7851.
 
+
+## Hegota devnet-1
+
+The same lifecycle on hegota-devnet-1 installs the per-address leanSPHINCS key with native SET_KEY. See [devnet1/README.md](devnet1/README.md).
+
 ## Credits and license
 
 MIT. spamoor is © ethPandaOps / pk910, MIT (`spamoor/LICENSE-spamoor`). Devnet: https://hegota-devnet-0.ethpandaops.io , spec https://notes.ethereum.org/@ethpandaops/hegota-devnet-0
