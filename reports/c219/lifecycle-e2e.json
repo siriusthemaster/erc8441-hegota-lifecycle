@@ -1,0 +1,236 @@
+{
+  "task": "C-219",
+  "label": "offline deterministic model; recorded gas is devnet (hegota-devnet-0); sponsored sweep on chain is NEOVERENÉ (not run)",
+  "discoveryStandIn": "sha256 view tag; not the real hybrid ML-KEM-768 + secp256k1 scan",
+  "chainId": 705632405,
+  "registered": "0xcef3b2fd04c22da694eee4c09fa17a7669d13f74cb8ef79471195dfc45946f6a",
+  "payments": 3,
+  "scan": {
+    "fromBlock": 2295,
+    "toBlock": 4294,
+    "blocks": 2000,
+    "announcementsSeen": 6,
+    "matched": 3,
+    "outsideWindowIgnored": 1
+  },
+  "steps": [
+    {
+      "id": "register",
+      "kind": "registry",
+      "block": 2295,
+      "calldataGasEip2028": 512,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 539007,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json"
+    },
+    {
+      "id": "pay-0",
+      "kind": "transfer",
+      "block": 2296,
+      "calldataGasEip2028": null,
+      "calldataLabel": null,
+      "recordedDevnet0Gas": 204600,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json"
+    },
+    {
+      "id": "announce-0",
+      "kind": "announce",
+      "block": 2297,
+      "calldataGasEip2028": 308,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 105368,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "announcer": "0x0000000000000000000000000000000000005564"
+    },
+    {
+      "id": "pay-1",
+      "kind": "transfer",
+      "block": 2298,
+      "calldataGasEip2028": null,
+      "calldataLabel": null,
+      "recordedDevnet0Gas": 204600,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json"
+    },
+    {
+      "id": "announce-1",
+      "kind": "announce",
+      "block": 2299,
+      "calldataGasEip2028": 320,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 105368,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "announcer": "0x0000000000000000000000000000000000005564"
+    },
+    {
+      "id": "pay-2",
+      "kind": "transfer",
+      "block": 2300,
+      "calldataGasEip2028": null,
+      "calldataLabel": null,
+      "recordedDevnet0Gas": 204600,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json"
+    },
+    {
+      "id": "announce-2",
+      "kind": "announce",
+      "block": 2301,
+      "calldataGasEip2028": 320,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 105368,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "announcer": "0x0000000000000000000000000000000000005564"
+    },
+    {
+      "id": "bootstrap-0",
+      "kind": "migrate+setkey",
+      "block": 4295,
+      "calldataGasEip2028": 760,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 178040,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "boundVerifier": "0x00000000000000000000000000000000000081a3"
+    },
+    {
+      "id": "sweep-0",
+      "kind": "sponsored-sweep",
+      "block": 4296,
+      "calldataGasEip2028": null,
+      "calldataLabel": null,
+      "recordedDevnet0Gas": 568976,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "frames": [
+        "VERIFY",
+        "SENDER"
+      ],
+      "payer": "0x000000000000000000000000000000000000a003",
+      "swept": "200000000000000000",
+      "feePaid": "3982832"
+    },
+    {
+      "id": "bootstrap-1",
+      "kind": "migrate+setkey",
+      "block": 4297,
+      "calldataGasEip2028": 760,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 178040,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "boundVerifier": "0x00000000000000000000000000000000000081a3"
+    },
+    {
+      "id": "sweep-1",
+      "kind": "sponsored-sweep",
+      "block": 4298,
+      "calldataGasEip2028": null,
+      "calldataLabel": null,
+      "recordedDevnet0Gas": 568976,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "frames": [
+        "VERIFY",
+        "SENDER"
+      ],
+      "payer": "0x000000000000000000000000000000000000a003",
+      "swept": "200000000000000000",
+      "feePaid": "3982832"
+    },
+    {
+      "id": "bootstrap-2",
+      "kind": "migrate+setkey",
+      "block": 4299,
+      "calldataGasEip2028": 760,
+      "calldataLabel": "COMPUTED from calldata",
+      "recordedDevnet0Gas": 178040,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "boundVerifier": "0x00000000000000000000000000000000000081a3"
+    },
+    {
+      "id": "sweep-2",
+      "kind": "sponsored-sweep",
+      "block": 4300,
+      "calldataGasEip2028": null,
+      "calldataLabel": null,
+      "recordedDevnet0Gas": 568976,
+      "recordedLabel": "devnet (hegota-devnet-0), read from runs/20261214T190033Z/report.json",
+      "frames": [
+        "VERIFY",
+        "SENDER"
+      ],
+      "payer": "0x000000000000000000000000000000000000a003",
+      "swept": "200000000000000000",
+      "feePaid": "3982832"
+    }
+  ],
+  "sweeps": [
+    {
+      "stealth": "0x54eb24747b84594f4300e244d42d51cc3c0f12fb",
+      "swept": "200000000000000000",
+      "feePaid": "3982832"
+    },
+    {
+      "stealth": "0xe54fd7292144138d3fd01a32bb52bdd3eb2ac3aa",
+      "swept": "200000000000000000",
+      "feePaid": "3982832"
+    },
+    {
+      "stealth": "0x6dd41f087abce63e22fd494b4b77247d3c2dc3a9",
+      "swept": "200000000000000000",
+      "feePaid": "3982832"
+    }
+  ],
+  "totals": {
+    "sweptWei": "600000000000000000",
+    "sinkBalance": "600000000000000000",
+    "sponsorSpent": "11948496",
+    "stealthBalancesAfter": [
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  "finalState": {
+    "0x000000000000000000000000000000000000a001": {
+      "balance": "9400000000000000000",
+      "nonce": 6,
+      "code": "0x",
+      "storage": {}
+    },
+    "0x000000000000000000000000000000000000a003": {
+      "balance": "999999999988051504",
+      "nonce": 3,
+      "code": "0x",
+      "storage": {}
+    },
+    "0x000000000000000000000000000000000000a004": {
+      "balance": "600000000000000000",
+      "nonce": 0,
+      "code": "0x",
+      "storage": {}
+    },
+    "0x54eb24747b84594f4300e244d42d51cc3c0f12fb": {
+      "balance": "0",
+      "nonce": 1,
+      "code": "0xef0101000000000000000000000000000000000000008141",
+      "storage": {
+        "0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c500": "0x00000000000000000000000000000000000081a328030a11181f262d343b4249",
+        "0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c501": "0x50575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d14000000"
+      }
+    },
+    "0xe54fd7292144138d3fd01a32bb52bdd3eb2ac3aa": {
+      "balance": "0",
+      "nonce": 1,
+      "code": "0xef0101000000000000000000000000000000000000008141",
+      "storage": {
+        "0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c500": "0x00000000000000000000000000000000000081a328030a11181f262d343b4249",
+        "0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c501": "0x50575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d14000000"
+      }
+    },
+    "0x6dd41f087abce63e22fd494b4b77247d3c2dc3a9": {
+      "balance": "0",
+      "nonce": 1,
+      "code": "0xef0101000000000000000000000000000000000000008141",
+      "storage": {
+        "0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c500": "0x00000000000000000000000000000000000081a328030a11181f262d343b4249",
+        "0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c501": "0x50575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d14000000"
+      }
+    }
+  }
+}

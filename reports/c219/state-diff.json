@@ -1,0 +1,268 @@
+{
+  "task": "C-219",
+  "diffs": [
+    {
+      "id": "register",
+      "block": 2295,
+      "changes": {}
+    },
+    {
+      "id": "pay-0",
+      "block": 2296,
+      "changes": {
+        "0x000000000000000000000000000000000000a001": {
+          "balance": {
+            "before": "10000000000000000000",
+            "after": "9800000000000000000"
+          },
+          "nonce": {
+            "before": 0,
+            "after": 1
+          }
+        },
+        "0x54eb24747b84594f4300e244d42d51cc3c0f12fb": {
+          "balance": {
+            "before": "0",
+            "after": "200000000000000000"
+          }
+        }
+      }
+    },
+    {
+      "id": "announce-0",
+      "block": 2297,
+      "changes": {
+        "0x000000000000000000000000000000000000a001": {
+          "nonce": {
+            "before": 1,
+            "after": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "pay-1",
+      "block": 2298,
+      "changes": {
+        "0x000000000000000000000000000000000000a001": {
+          "balance": {
+            "before": "9800000000000000000",
+            "after": "9600000000000000000"
+          },
+          "nonce": {
+            "before": 2,
+            "after": 3
+          }
+        },
+        "0xe54fd7292144138d3fd01a32bb52bdd3eb2ac3aa": {
+          "balance": {
+            "before": "0",
+            "after": "200000000000000000"
+          }
+        }
+      }
+    },
+    {
+      "id": "announce-1",
+      "block": 2299,
+      "changes": {
+        "0x000000000000000000000000000000000000a001": {
+          "nonce": {
+            "before": 3,
+            "after": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "pay-2",
+      "block": 2300,
+      "changes": {
+        "0x000000000000000000000000000000000000a001": {
+          "balance": {
+            "before": "9600000000000000000",
+            "after": "9400000000000000000"
+          },
+          "nonce": {
+            "before": 4,
+            "after": 5
+          }
+        },
+        "0x6dd41f087abce63e22fd494b4b77247d3c2dc3a9": {
+          "balance": {
+            "before": "0",
+            "after": "200000000000000000"
+          }
+        }
+      }
+    },
+    {
+      "id": "announce-2",
+      "block": 2301,
+      "changes": {
+        "0x000000000000000000000000000000000000a001": {
+          "nonce": {
+            "before": 5,
+            "after": 6
+          }
+        }
+      }
+    },
+    {
+      "id": "bootstrap-0",
+      "block": 4295,
+      "changes": {
+        "0x54eb24747b84594f4300e244d42d51cc3c0f12fb": {
+          "nonce": {
+            "before": 0,
+            "after": 1
+          },
+          "code": {
+            "before": "0x",
+            "after": "0xef0101000000000000000000000000000000000000008141"
+          },
+          "storage:0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c500": {
+            "before": null,
+            "after": "0x00000000000000000000000000000000000081a328030a11181f262d343b4249"
+          },
+          "storage:0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c501": {
+            "before": null,
+            "after": "0x50575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d14000000"
+          }
+        }
+      }
+    },
+    {
+      "id": "sweep-0",
+      "block": 4296,
+      "changes": {
+        "0x000000000000000000000000000000000000a003": {
+          "balance": {
+            "before": "1000000000000000000",
+            "after": "999999999996017168"
+          },
+          "nonce": {
+            "before": 0,
+            "after": 1
+          }
+        },
+        "0x000000000000000000000000000000000000a004": {
+          "balance": {
+            "before": "0",
+            "after": "200000000000000000"
+          }
+        },
+        "0x54eb24747b84594f4300e244d42d51cc3c0f12fb": {
+          "balance": {
+            "before": "200000000000000000",
+            "after": "0"
+          }
+        }
+      }
+    },
+    {
+      "id": "bootstrap-1",
+      "block": 4297,
+      "changes": {
+        "0xe54fd7292144138d3fd01a32bb52bdd3eb2ac3aa": {
+          "nonce": {
+            "before": 0,
+            "after": 1
+          },
+          "code": {
+            "before": "0x",
+            "after": "0xef0101000000000000000000000000000000000000008141"
+          },
+          "storage:0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c500": {
+            "before": null,
+            "after": "0x00000000000000000000000000000000000081a328030a11181f262d343b4249"
+          },
+          "storage:0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c501": {
+            "before": null,
+            "after": "0x50575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d14000000"
+          }
+        }
+      }
+    },
+    {
+      "id": "sweep-1",
+      "block": 4298,
+      "changes": {
+        "0x000000000000000000000000000000000000a003": {
+          "balance": {
+            "before": "999999999996017168",
+            "after": "999999999992034336"
+          },
+          "nonce": {
+            "before": 1,
+            "after": 2
+          }
+        },
+        "0x000000000000000000000000000000000000a004": {
+          "balance": {
+            "before": "200000000000000000",
+            "after": "400000000000000000"
+          }
+        },
+        "0xe54fd7292144138d3fd01a32bb52bdd3eb2ac3aa": {
+          "balance": {
+            "before": "200000000000000000",
+            "after": "0"
+          }
+        }
+      }
+    },
+    {
+      "id": "bootstrap-2",
+      "block": 4299,
+      "changes": {
+        "0x6dd41f087abce63e22fd494b4b77247d3c2dc3a9": {
+          "nonce": {
+            "before": 0,
+            "after": 1
+          },
+          "code": {
+            "before": "0x",
+            "after": "0xef0101000000000000000000000000000000000000008141"
+          },
+          "storage:0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c500": {
+            "before": null,
+            "after": "0x00000000000000000000000000000000000081a328030a11181f262d343b4249"
+          },
+          "storage:0x4cf110af0614b7abfdf5bfd60516d2af6541bc1d8bea938b4179b8d8c495c501": {
+            "before": null,
+            "after": "0x50575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d14000000"
+          }
+        }
+      }
+    },
+    {
+      "id": "sweep-2",
+      "block": 4300,
+      "changes": {
+        "0x000000000000000000000000000000000000a003": {
+          "balance": {
+            "before": "999999999992034336",
+            "after": "999999999988051504"
+          },
+          "nonce": {
+            "before": 2,
+            "after": 3
+          }
+        },
+        "0x000000000000000000000000000000000000a004": {
+          "balance": {
+            "before": "400000000000000000",
+            "after": "600000000000000000"
+          }
+        },
+        "0x6dd41f087abce63e22fd494b4b77247d3c2dc3a9": {
+          "balance": {
+            "before": "200000000000000000",
+            "after": "0"
+          }
+        }
+      }
+    }
+  ]
+}
