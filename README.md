@@ -81,6 +81,10 @@ Examples: migration https://dora.hegota-devnet-0.ethpandaops.io/tx/0x85d5f0fd03d
 
 The same lifecycle on hegota-devnet-1 installs the per-address leanSPHINCS key with native SET_KEY. See [devnet1/README.md](devnet1/README.md).
 
+## Implementations tested
+
+- **GHOST (offline adapter, 5f40db4):** [vincenzofamoso/ghost at 5f40db4](https://github.com/vincenzofamoso/ghost/blob/5f40db44038f8325b38a837a76e658041023daaf/docs/interoperability.md) against the fixtures pinned at [`339b51f`](https://github.com/siriusthemaster/erc8441-hegota-lifecycle/tree/339b51f6cd1e332f171da11ed0a9d6c23667f0f6/fixtures/interop). In Node and headless Chrome, the adapter matched all 14 ML-KEM-1024 derivation vectors, 18 explicit-target frame vectors and 36 synthetic receipt vectors, including rejection of the SENDER no-op with `transfer_not_executed`. Unknown and mixed profiles were refused, and the original ML-KEM-768 GHOST profile and its legacy backup restore remained separate. The core tests (105) and extension tests (90) passed, as did 74 headless Chrome checks. This is offline compatibility only: frame gas is modelled, and this did not test live ML-KEM-1024 receiving or spending, or inclusion on hegota-devnet-2.
+
 ## Credits and license
 
 MIT. spamoor is © ethPandaOps / pk910, MIT (`spamoor/LICENSE-spamoor`). Devnet: https://hegota-devnet-0.ethpandaops.io , spec https://notes.ethereum.org/@ethpandaops/hegota-devnet-0
